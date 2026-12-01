@@ -46,6 +46,10 @@ Saat menyimpan **Daftar lengkap**, kode yang ada di daftar aktif tapi tidak ada 
 
 Barang yang belum punya daftar HET resmi (mis. dari daftar kampanye distributor) bisa ditambahkan dengan **harga normal distributor**. Caranya: buat file `data/YYMMDD_merek.update.json` yang item-nya memiliki `"sumber": "distributor"`. Di halaman cek harga, barang ini berlabel "Harga normal" dengan keterangan "Harga normal distributor · belum ada di daftar HET resmi". Chip merek yang hanya punya daftar seperti ini ditandai "sebagian". Kalau satu barang punya HET resmi dan harga normal distributor sekaligus, **yang lebih tinggi yang dipakai** (sama tinggi: HET resmi). Di dalam masing-masing sumber, tanggal berlaku terbaru tetap yang menentukan. Saat daftar HET resmi merek itu diimpor sebagai daftar lengkap, barang yang tidak ada di daftar resmi tetap dibawa dengan harga distributornya.
 
+### Harga jual toko (bukan HET)
+
+Item dengan `"sumber": "toko"` adalah harga jual yang ditentukan toko sendiri, bukan HET resmi. Di kartunya tertulis "Harga", bukan "HET". Pelumas Pertamina (`260602_pertamina-oil.json`) memakai cara ini, dan tersedia per satuan (`PRD-xxx-S`) maupun per dus (`PRD-xxx`).
+
 ### Tanggal berlaku per barang
 
 Kalau supplier mencantumkan tanggal berlaku di setiap baris (mis. barang "Keep Price" masih bertanggal lama, barang "Revise Price" bertanggal baru), kolom itu dideteksi otomatis sebagai **Kolom TANGGAL BERLAKU**. Format yang dikenali antara lain `01.04.2026`, `01/04/26`, `2026-04-01`, `1 Apr 2026`, dan tanggal asli Excel.

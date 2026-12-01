@@ -399,7 +399,7 @@ function cardHTML(b, i) {
         <div class="mt-auto pt-5 flex items-end justify-between gap-3">
             ${b.harga ? `
             <button type="button" data-copy="${b.harga}" title="Salin harga" class="copy text-left">
-                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">${b.status ? 'HET terakhir' : b.sumber === 'distributor' ? 'Harga normal' : 'HET'}</span>
+                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">${b.status ? 'HET terakhir' : b.sumber === 'distributor' ? 'Harga normal' : b.sumber === 'toko' ? 'Harga' : 'HET'}</span>
                 <span class="text-2xl font-extrabold tracking-tight ${b.status ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
             </button>
             <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>`
