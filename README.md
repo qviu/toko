@@ -32,6 +32,14 @@ Setiap kartu hasil pencarian punya tombol **Riwayat harga**. Tombol ini membuka 
 - `riwayat.json` berisi nama file (`"260401_daihatsu.json"`) atau objek `{"file": "daihatsu.json", "merek": "DAIHATSU"}` untuk file lama yang namanya tidak memakai format `YYMMDD_merek.json`.
 - Halaman impor menambahkan daftar yang diganti ke `riwayat.json` secara otomatis. File lama tidak perlu dihapus dari repo.
 
+### Mengimpor daftar HET lama (untuk memperpanjang riwayat)
+
+1. Buka `impor.html` dan pilih file daftar lama (Excel/PDF/foto).
+2. Isi merek dan **tanggal berlaku daftar lama itu** (bukan tanggal hari ini). Kalau tiap baris punya tanggal sendiri, tanggal daftar terisi otomatis.
+3. Di langkah 4 pilih **Arsip riwayat (daftar lama)**, lalu simpan.
+
+File disimpan sebagai `data/YYMMDD_merek.json` dan dicatat di `riwayat.json`. Daftar aktif dan hasil pencarian tidak berubah; harga lama itu hanya muncul di panel Riwayat harga. Kalau tanggalnya ternyata sama atau lebih baru dari daftar aktif, halaman impor akan memberi peringatan.
+
 ## Membuat token GitHub (sekali saja)
 
 1. GitHub → Settings → Developer settings → Personal access tokens → **Fine-grained tokens** → *Generate new token*.
