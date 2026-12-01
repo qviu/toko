@@ -53,10 +53,10 @@
     <!-- LANGKAH 1 -->
     <section class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
         <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">1</span>Pilih file dari supplier</h2>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Format: Excel (.xls, .xlsx), .csv, PDF, atau foto/gambar (.jpg, .png). Boleh pilih beberapa file sekaligus (misalnya foto per halaman).</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Format: Excel (.xls, .xlsx, .xlsb), .csv, PDF, atau foto/gambar (.jpg, .png). Boleh pilih beberapa file sekaligus (misalnya foto per halaman).</p>
         <div class="grid sm:grid-cols-3 gap-4">
             <div class="sm:col-span-3">
-                <input id="fileInput" type="file" multiple accept=".xls,.xlsx,.xlsm,.ods,.csv,.pdf,.jpg,.jpeg,.png,.webp,.bmp"
+                <input id="fileInput" type="file" multiple accept=".xls,.xlsx,.xlsm,.xlsb,.ods,.csv,.pdf,.jpg,.jpeg,.png,.webp,.bmp"
                     class="block w-full text-sm p-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-400 transition cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-semibold hover:file:bg-blue-700">
             </div>
             <label class="block">
@@ -428,7 +428,7 @@ async function readPdf(file) {
 
 async function readFile(file) {
     const ext = file.name.split('.').pop().toLowerCase();
-    if (['xls', 'xlsx', 'xlsm', 'ods', 'csv'].includes(ext)) return readSpreadsheet(file);
+    if (['xls', 'xlsx', 'xlsm', 'xlsb', 'ods', 'csv'].includes(ext)) return readSpreadsheet(file);
     if (ext === 'pdf') return readPdf(file);
     if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'bmp'].includes(ext)) return readImage(file);
     throw new Error('Format tidak dikenali: ' + file.name);
@@ -439,8 +439,9 @@ const RX = {
     kode: /(kode|code|part\s*(no|num|number)|no\.?\s*part|p\/?n\b|nomor\s*(barang|part)|sku|item\s*no|material|article)/i,
     nama: /(nama|name|deskripsi|description|desc|uraian|keterangan|item)/i,
     harga: /(het|harga|price|hrg|retail|eceran|\bhj\b)/i,
-    hargaBaru: /(baru|new|terbaru|20\d\d)/i,
-    hargaJelek: /(lama|old|beli|net|dpp|disc|diskon|selisih|naik|%)/i,
+    // HET = harga eceran termasuk PPN: utamakan kolom "after/incl. PPN", hindari "before/excl. PPN"
+    hargaBaru: /(baru|new|terbaru|20\d\d|after|sesudah|setelah|incl|inc\b|termasuk|\+\s*ppn)/i,
+    hargaJelek: /(lama|old|beli|net|dpp|disc|diskon|selisih|naik|%|before|sebelum|excl|exc\b|tanpa\s*ppn)/i,
     tgl: /(berlaku|tanggal|tgl|effective|eff\.?\s*date|valid|mulai|start|date)/i,
 };
 
@@ -835,9 +836,25 @@ async function saveToGithub() {
     } finally { btn.disabled = false; }
 }
 
-/** Kalau baris punya tanggal sendiri dan tanggal daftar belum diubah manual, pakai tanggal terbaru di file. */
+/** Tanggal daftar: dari judul file kalau ada; kalau tidak, tanggal terbaru per baris yang sudah berlaku. */
+/** Cari tanggal di baris judul, mis. "MATERIAL MASTER UPDATE PER 1 OKTOBER 2026". */
+function tanggalDariJudul() {
+    const rx = /(\d{1,2})[\s\-\/.]+([a-z]{3,9}|\d{1,2})[\s\-\/.,]+(\d{4})/i;
+    for (const t of state.tables.filter(t => t.include)) {
+        const judul = t.rows.slice(0, Math.max(0, t.map.headerRow)).flat().filter(v => typeof v === 'string');
+        for (const v of judul) {
+            const m = v.match(rx);
+            const iso = m && parseTanggal(`${m[1]} ${m[2]} ${m[3]}`.replace(/^(\d+) (\d+) /, '$1.$2.'));
+            if (iso) return iso;
+        }
+    }
+    return '';
+}
+
 function isiTanggalOtomatis() {
     if (state.tanggalManual) return;
+    const dariJudul = tanggalDariJudul();
+    if (dariJudul) { $('tanggal').value = dariJudul; return; }
     const tgl = state.tables.filter(t => t.include).flatMap(t => t.items.map(i => i.berlaku)).filter(Boolean).sort();
     if (!tgl.length) return;
     // tanggal terbaru yang sudah berlaku; kalau semuanya masa depan, yang paling awal

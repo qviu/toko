@@ -1,5 +1,15 @@
 [
-  { "file": "daihatsu.json", "merek": "DAIHATSU" },
-  { "file": "mitsubishi.json", "merek": "MITSUBISHI" },
-  { "file": "suzuki.json", "merek": "SUZUKI" }
+  {
+    "file": "daihatsu.json",
+    "merek": "DAIHATSU"
+  },
+  {
+    "file": "mitsubishi.json",
+    "merek": "MITSUBISHI"
+  },
+  {
+    "file": "suzuki.json",
+    "merek": "SUZUKI"
+  },
+  "260401_daihatsu.json"
 ]
