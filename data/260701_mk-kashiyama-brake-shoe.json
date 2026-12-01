@@ -1,0 +1,572 @@
+[
+  {
+    "kode": "K0008",
+    "nama": "DAIHATSU HIJET S 70/ 75",
+    "harga": 128000
+  },
+  {
+    "kode": "K0015",
+    "nama": "HAND BRAKE TAFT GT/ TOY. DYNA/DELTA",
+    "harga": 154000
+  },
+  {
+    "kode": "K0016",
+    "nama": "DAIHATSU DELTA (double ban)/ 2 pcs",
+    "harga": 317000
+  },
+  {
+    "kode": "K0017",
+    "nama": "DAIHATSU TAFT F 50 V",
+    "harga": 239000
+  },
+  {
+    "kode": "K0021",
+    "nama": "DAIHATSU HIJET S 70/75/88/89/91/92",
+    "harga": 128000
+  },
+  {
+    "kode": "K0022",
+    "nama": "DAIHATSU TAFT F69/ F70/ F75/ FEROZA/ TARUNACL,CX,CSX,TYT RUSH&TERIOS",
+    "harga": 233000
+  },
+  {
+    "kode": "K0024",
+    "nama": "DAIHATSU CERIA",
+    "harga": 221000
+  },
+  {
+    "kode": "K0031",
+    "nama": "DAIHATSU HIJET S 88/ 89",
+    "harga": 172000
+  },
+  {
+    "kode": "K2398",
+    "nama": "DAIHATSU GRAND MAX",
+    "harga": 308000
+  },
+  {
+    "kode": "K0034",
+    "nama": "DAIHATSU CHARADE/ CLASSY",
+    "harga": 160000
+  },
+  {
+    "kode": "K2317A",
+    "nama": "DAIHATSU TAFT INDEPENDENT",
+    "harga": 615000
+  },
+  {
+    "kode": "K11162",
+    "nama": "HYUNDAI ACCENT / ATOZ",
+    "harga": 213000
+  },
+  {
+    "kode": "K11162A",
+    "nama": "HYUNDAI ACCENT/ ATOZ w/o lever",
+    "harga": 185000
+  },
+  {
+    "kode": "K11165",
+    "nama": "HYUNDAI NEW ACCENT/ VERNA",
+    "harga": 274000
+  },
+  {
+    "kode": "K11165A",
+    "nama": "HYUNDAI NEW ACCENT/ VERNA w/o lever",
+    "harga": 204000
+  },
+  {
+    "kode": "K11182",
+    "nama": "HYUNDAI GRAND AVEGA",
+    "harga": 244000
+  },
+  {
+    "kode": "K1156",
+    "nama": "NISSAN CEDRIC 2.8 DIESEL (TAXI)",
+    "harga": 484000
+  },
+  {
+    "kode": "K1160",
+    "nama": "NISSAN SUNNY 120 Y",
+    "harga": 182000
+  },
+  {
+    "kode": "K1174",
+    "nama": "NISSAN TERRANO",
+    "harga": 586000
+  },
+  {
+    "kode": "K1185",
+    "nama": "NISSAN SUNNY SENTRA GENESIS",
+    "harga": 165000
+  },
+  {
+    "kode": "K1189",
+    "nama": "NISSAN FRONTIER",
+    "harga": 1106000
+  },
+  {
+    "kode": "K1264",
+    "nama": "NISSAN GRAND LIVINA/ MITS EXPANDER",
+    "harga": 418000
+  },
+  {
+    "kode": "K1267",
+    "nama": "NISSAN LIVINA XR",
+    "harga": 411000
+  },
+  {
+    "kode": "K2203",
+    "nama": "TOYOTA COROLLA DX",
+    "harga": 140000
+  },
+  {
+    "kode": "K2210",
+    "nama": "TOYOTA KIJANG KF 10/20",
+    "harga": 243000
+  },
+  {
+    "kode": "K2225",
+    "nama": "HAND BRAKE TOYOTA LAND CRUISER",
+    "harga": 130000
+  },
+  {
+    "kode": "K2232",
+    "nama": "TOYOTA KIJANG KF 40/50",
+    "harga": 211000
+  },
+  {
+    "kode": "K2238",
+    "nama": "TOYOTA KIJANG KF 10/20",
+    "harga": 217000
+  },
+  {
+    "kode": "K2240",
+    "nama": "TOYOTA HI ACE 12 R",
+    "harga": 421000
+  },
+  {
+    "kode": "K2252",
+    "nama": "TOYOTA CORONA MS 11/12/13/ GS13",
+    "harga": 447000
+  },
+  {
+    "kode": "K2255",
+    "nama": "TOYOTA LAND CRUISER FJ/BJ",
+    "harga": 521000
+  },
+  {
+    "kode": "K2256",
+    "nama": "TOYOTA HI ACE 12 F",
+    "harga": 289000
+  },
+  {
+    "kode": "K2259",
+    "nama": "TOYOTA DYNA (TH 79- )",
+    "harga": 435000
+  },
+  {
+    "kode": "K2267",
+    "nama": "TOYOTA KIJANG KF 40",
+    "harga": 217000
+  },
+  {
+    "kode": "K2280",
+    "nama": "TOYOTA LAND CRUISER FJ/BJ",
+    "harga": 571000
+  },
+  {
+    "kode": "K2285",
+    "nama": "TOYOTA CORONA GL / EX SALON",
+    "harga": 182000
+  },
+  {
+    "kode": "K2288",
+    "nama": "TOYOTA COROLLA GL/ SE SALOON 84-88",
+    "harga": 161000
+  },
+  {
+    "kode": "K2290",
+    "nama": "TOYOTA STARLET XL 1.0/SE 1.3",
+    "harga": 167000
+  },
+  {
+    "kode": "K2296",
+    "nama": "TOYOTA DYNA (TH 84)",
+    "harga": 525000
+  },
+  {
+    "kode": "K2297",
+    "nama": "TOYOTA DYNA (TH 87)",
+    "harga": 604000
+  },
+  {
+    "kode": "K2308",
+    "nama": "TOYOTA CROWN/ CORONA/ CRESSIDA",
+    "harga": 581000
+  },
+  {
+    "kode": "K2311",
+    "nama": "TOYOTA CL TWIN CAM/ COROLLA GL/ SE SALOON",
+    "harga": 165000
+  },
+  {
+    "kode": "K2321",
+    "nama": "TOYOTA STARLET NEW/ TOYOTA SOLUNA",
+    "harga": 180000
+  },
+  {
+    "kode": "K2329",
+    "nama": "TOYOTA DYNA 6 BAN U340, 342, XZU342",
+    "harga": 934000
+  },
+  {
+    "kode": "K2333",
+    "nama": "TOYOTA RAV 4",
+    "harga": 425000
+  },
+  {
+    "kode": "K2335A",
+    "nama": "TOYOTA KIJANG EFI 2000 CC",
+    "harga": 298000
+  },
+  {
+    "kode": "K2367",
+    "nama": "TOYOTA AVANZA",
+    "harga": 188000
+  },
+  {
+    "kode": "K2342",
+    "nama": "TOYOTA YARIS / NEW VIOS",
+    "harga": 388000
+  },
+  {
+    "kode": "K2395",
+    "nama": "TOYOTA FORTUNER",
+    "harga": 681000
+  },
+  {
+    "kode": "K2411",
+    "nama": "TOYOTA INNOVA",
+    "harga": 325000
+  },
+  {
+    "kode": "K2415",
+    "nama": "TOYOTA DYNA 110 ENGKEL / HINO DUTRO 110",
+    "harga": 474000
+  },
+  {
+    "kode": "K2427",
+    "nama": "TOYOTA INNOVA REBORN",
+    "harga": 481000
+  },
+  {
+    "kode": "K2436",
+    "nama": "TOYOTA CALYA B401, DAIHATSU SIGRA B400..1",
+    "harga": 312000
+  },
+  {
+    "kode": "K2439",
+    "nama": "TOYOTA AGYA, DAIHATSU AYLA",
+    "harga": 286000
+  },
+  {
+    "kode": "K3307",
+    "nama": "MAZDA MR 90/ BABY BOOMERS EPS",
+    "harga": 254000
+  },
+  {
+    "kode": "K3347",
+    "nama": "MAZDA 626 GC 1061/ 10E1",
+    "harga": 154000
+  },
+  {
+    "kode": "K3348",
+    "nama": "MAZDA E 2000",
+    "harga": 534000
+  },
+  {
+    "kode": "K3356",
+    "nama": "MAZDA 323/ FORD LASER",
+    "harga": 134000
+  },
+  {
+    "kode": "K3372",
+    "nama": "MAZDA 626/ CAPELLA",
+    "harga": 297000
+  },
+  {
+    "kode": "K3385",
+    "nama": "FORD LASER CHAMP/ GALA/ SONIC",
+    "harga": 241000
+  },
+  {
+    "kode": "K3413",
+    "nama": "FORD RANGER SINGLE CABIN 01/02",
+    "harga": 472000
+  },
+  {
+    "kode": "K3416",
+    "nama": "FORD RANGER DOUBLE CABIN 01/02",
+    "harga": 476000
+  },
+  {
+    "kode": "K4421",
+    "nama": "CHEVROLET KBD 25",
+    "harga": 298000
+  },
+  {
+    "kode": "K4422",
+    "nama": "CHEVROLET KBD 25",
+    "harga": 353000
+  },
+  {
+    "kode": "K4431",
+    "nama": "CHEVROLET KBD 26 NEW",
+    "harga": 263000
+  },
+  {
+    "kode": "K11174",
+    "nama": "CHEVROLET LOVA/SPIN/NEW AVEO",
+    "harga": 312000
+  },
+  {
+    "kode": "K4434",
+    "nama": "ISUZU ELF 70 PS - NHR 55",
+    "harga": 377000
+  },
+  {
+    "kode": "K4435",
+    "nama": "ISUZU TROOPER UBS/ KBD 41",
+    "harga": 288000
+  },
+  {
+    "kode": "K4442",
+    "nama": "ISUZU ELF",
+    "harga": 922000
+  },
+  {
+    "kode": "K4443",
+    "nama": "Colt FETD Hand Brake",
+    "harga": 195000
+  },
+  {
+    "kode": "K4452",
+    "nama": "ISUZU PANTHER",
+    "harga": 270000
+  },
+  {
+    "kode": "K4458",
+    "nama": "ISUZU NKR 55",
+    "harga": 744000
+  },
+  {
+    "kode": "K4459",
+    "nama": "ISUZU ELF 135 PS 6 Ban",
+    "harga": 1179000
+  },
+  {
+    "kode": "K4467",
+    "nama": "ISUZU D-MAX 3000 CC 4X4 4X2",
+    "harga": 602000
+  },
+  {
+    "kode": "K4418",
+    "nama": "ISUZU KAD 51",
+    "harga": 330000
+  },
+  {
+    "kode": "K4419",
+    "nama": "ISUZU KAD 51",
+    "harga": 375000
+  },
+  {
+    "kode": "K4470",
+    "nama": "ISUZU TRAGA RR",
+    "harga": 453000
+  },
+  {
+    "kode": "K5516",
+    "nama": "HONDA ACCORD SA5 82",
+    "harga": 179000
+  },
+  {
+    "kode": "K5518",
+    "nama": "HONDA CIVIC WONDER / GRAND",
+    "harga": 237000
+  },
+  {
+    "kode": "K5519",
+    "nama": "HONDA TODAY JW & JA SERIES",
+    "harga": 246000
+  },
+  {
+    "kode": "K5520",
+    "nama": "HONDA ACCORD PRESTIGE SE 3 86-89",
+    "harga": 186000
+  },
+  {
+    "kode": "K5524",
+    "nama": "HONDA CR-V",
+    "harga": 520000
+  },
+  {
+    "kode": "K5547",
+    "nama": "HONDA MOBILIO",
+    "harga": 350000
+  },
+  {
+    "kode": "K5560",
+    "nama": "HONDA BRIO 2011-2018",
+    "harga": 270000
+  },
+  {
+    "kode": "K6600",
+    "nama": "HAND BRAKE MITSUBISHI COLT DIESEL",
+    "harga": 226000
+  },
+  {
+    "kode": "K6602",
+    "nama": "MITSUBISHI COLT T 210/ PS 100 ENGKEL",
+    "harga": 476000
+  },
+  {
+    "kode": "K6605",
+    "nama": "MITSUBISHI COLT T 120",
+    "harga": 221000
+  },
+  {
+    "kode": "K6618A",
+    "nama": "MITSUBISHI COLT T 120 / L 300 G/BENSIN",
+    "harga": 217000
+  },
+  {
+    "kode": "K6627",
+    "nama": "MITSUBISHI COLT T 210/ PS 100 ENGKEL",
+    "harga": 482000
+  },
+  {
+    "kode": "K6637",
+    "nama": "MITSUBISHI L 300 G/ BENSIN",
+    "harga": 273000
+  },
+  {
+    "kode": "K6653",
+    "nama": "MITSUBISHI FE 111 (DOUBLE BAND)",
+    "harga": 751000
+  },
+  {
+    "kode": "K6664",
+    "nama": "MITSUBISHI L 300 D/KUDA DIESEL & BENSIN",
+    "harga": 326000
+  },
+  {
+    "kode": "K6674",
+    "nama": "MITSUBISHI LANCER",
+    "harga": 504000
+  },
+  {
+    "kode": "K6712",
+    "nama": "MITSUBISHI LANCER 1.5 GLX/1.6/1.8",
+    "harga": 322000
+  },
+  {
+    "kode": "K6718",
+    "nama": "MITSUBISHI L200 MEGA DOUBLE CABIN",
+    "harga": 491000
+  },
+  {
+    "kode": "K6741",
+    "nama": "MITSUBISHI L 200 TRITON",
+    "harga": 601000
+  },
+  {
+    "kode": "K0032",
+    "nama": "SUZUKI ESTEEM 1.3/ 1.6 GT/ DAIHATSU CHARADE / BALENO",
+    "harga": 191000
+  },
+  {
+    "kode": "K9003",
+    "nama": "SUZUKI ERTIGA 1.4",
+    "harga": 271000
+  },
+  {
+    "kode": "K9910",
+    "nama": "SUZUKI CARRY ST 100",
+    "harga": 189000
+  },
+  {
+    "kode": "K9913",
+    "nama": "SUZUKI SJ 410 OLD",
+    "harga": 180000
+  },
+  {
+    "kode": "K9914",
+    "nama": "SUZUKI FORSA/ SWIFT (F/R)",
+    "harga": 129000
+  },
+  {
+    "kode": "K9917",
+    "nama": "SUZUKI SJ 410 NEW",
+    "harga": 187000
+  },
+  {
+    "kode": "K9933",
+    "nama": "SUZUKI AMENITY",
+    "harga": 140000
+  },
+  {
+    "kode": "K9942",
+    "nama": "SUZUKI VITARA/ ESCUDO",
+    "harga": 257000
+  },
+  {
+    "kode": "K9943",
+    "nama": "SUZUKI EVERY/ JRD MANJA",
+    "harga": 336000
+  },
+  {
+    "kode": "K9950",
+    "nama": "SUZUKI CARRY ST 130/ FUTURA",
+    "harga": 192000
+  },
+  {
+    "kode": "K9958",
+    "nama": "SUZUKI NEW ESCUDO 1.6/2.0",
+    "harga": 520000
+  },
+  {
+    "kode": "K9969",
+    "nama": "SUZUKI SWIFT",
+    "harga": 216000
+  },
+  {
+    "kode": "K9980",
+    "nama": "SUZUKI APV/ CARRY NEW",
+    "harga": 244000
+  },
+  {
+    "kode": "K11161",
+    "nama": "TIMOR S515",
+    "harga": 157000
+  },
+  {
+    "kode": "K11179",
+    "nama": "KIA CARNIVAL",
+    "harga": 661000
+  },
+  {
+    "kode": "K3349",
+    "nama": "KIA PREGIO/ BIG UP",
+    "harga": 436000
+  },
+  {
+    "kode": "K11169",
+    "nama": "DAEWOO MATIZ",
+    "harga": 359000
+  },
+  {
+    "kode": "K4444",
+    "nama": "HOLDEN GEMINI",
+    "harga": 147000
+  }
+]

@@ -1,0 +1,397 @@
+[
+  {
+    "kode": "GSPR-NS40",
+    "nama": "GS Premium NS40",
+    "harga": 760000
+  },
+  {
+    "kode": "GSPR-NS40L",
+    "nama": "GS Premium NS40L",
+    "harga": 760000
+  },
+  {
+    "kode": "GSPR-NS40Z",
+    "nama": "GS Premium NS40Z",
+    "harga": 814000
+  },
+  {
+    "kode": "GSPR-NS40ZL",
+    "nama": "GS Premium NS40ZL",
+    "harga": 814000
+  },
+  {
+    "kode": "GSPR-NS40ZLS",
+    "nama": "GS Premium NS40ZLS",
+    "harga": 814000
+  },
+  {
+    "kode": "GSPR-N40",
+    "nama": "GS Premium N40",
+    "harga": 853000
+  },
+  {
+    "kode": "GSPR-N50",
+    "nama": "GS Premium N50",
+    "harga": 944000
+  },
+  {
+    "kode": "GSPR-N50L",
+    "nama": "GS Premium N50L",
+    "harga": 944000
+  },
+  {
+    "kode": "GSPR-N50Z",
+    "nama": "GS Premium N50Z",
+    "harga": 1099000
+  },
+  {
+    "kode": "GSPR-N50ZL",
+    "nama": "GS Premium N50ZL",
+    "harga": 1099000
+  },
+  {
+    "kode": "GSPR-NS60",
+    "nama": "GS Premium NS60",
+    "harga": 889000
+  },
+  {
+    "kode": "GSPR-NS60L",
+    "nama": "GS Premium NS60L",
+    "harga": 889000
+  },
+  {
+    "kode": "GSPR-NS60S",
+    "nama": "GS Premium NS60S",
+    "harga": 889000
+  },
+  {
+    "kode": "GSPR-NS60LS",
+    "nama": "GS Premium NS60LS",
+    "harga": 889000
+  },
+  {
+    "kode": "GSPR-NS70",
+    "nama": "GS Premium NS70",
+    "harga": 1199000
+  },
+  {
+    "kode": "GSPR-N70",
+    "nama": "GS Premium N70",
+    "harga": 1363000
+  },
+  {
+    "kode": "GSPR-N70Z",
+    "nama": "GS Premium N70Z",
+    "harga": 1429000
+  },
+  {
+    "kode": "GSPR-N70ZL",
+    "nama": "GS Premium N70ZL",
+    "harga": 1429000
+  },
+  {
+    "kode": "GSPR-N100",
+    "nama": "GS Premium N100",
+    "harga": 1834000
+  },
+  {
+    "kode": "GSPR-N120",
+    "nama": "GS Premium N120",
+    "harga": 2233000
+  },
+  {
+    "kode": "GSPR-N150",
+    "nama": "GS Premium N150",
+    "harga": 2931000
+  },
+  {
+    "kode": "GSPR-N200",
+    "nama": "GS Premium N200",
+    "harga": 3817000
+  },
+  {
+    "kode": "GSPR-55D23R",
+    "nama": "GS Premium 55D23R",
+    "harga": 1056000
+  },
+  {
+    "kode": "GSPR-55D23L",
+    "nama": "GS Premium 55D23L",
+    "harga": 1056000
+  },
+  {
+    "kode": "GSPR-95D31R",
+    "nama": "GS Premium 95D31R",
+    "harga": 1648000
+  },
+  {
+    "kode": "GSPR-95D31L",
+    "nama": "GS Premium 95D31L",
+    "harga": 1648000
+  },
+  {
+    "kode": "GSPR-34B19R",
+    "nama": "GS Premium 34B19R",
+    "harga": 817000
+  },
+  {
+    "kode": "GSPR-34B19L",
+    "nama": "GS Premium 34B19L",
+    "harga": 817000
+  },
+  {
+    "kode": "GSPR-80D26L",
+    "nama": "GS Premium 80D26L",
+    "harga": 1629000
+  },
+  {
+    "kode": "GSPR-NS70L",
+    "nama": "GS Premium NS70L",
+    "harga": 1199000
+  },
+  {
+    "kode": "GSPR-555-59",
+    "nama": "GS Premium 555-59",
+    "harga": 1459000
+  },
+  {
+    "kode": "GSPR-580-24C",
+    "nama": "GS Premium 580-24C",
+    "harga": 1944000
+  },
+  {
+    "kode": "GSPR-115E41L",
+    "nama": "GS Premium 115E41L",
+    "harga": 2912000
+  },
+  {
+    "kode": "GSHY-NS40",
+    "nama": "GS Hybrid NS40",
+    "harga": 805000
+  },
+  {
+    "kode": "GSHY-NS40Z",
+    "nama": "GS Hybrid NS40Z",
+    "harga": 862000
+  },
+  {
+    "kode": "GSHY-NS40ZL",
+    "nama": "GS Hybrid NS40ZL",
+    "harga": 862000
+  },
+  {
+    "kode": "GSHY-NS60",
+    "nama": "GS Hybrid NS60",
+    "harga": 936000
+  },
+  {
+    "kode": "GSHY-NS60S",
+    "nama": "GS Hybrid NS60S",
+    "harga": 936000
+  },
+  {
+    "kode": "GSHY-NS60L",
+    "nama": "GS Hybrid NS60L",
+    "harga": 936000
+  },
+  {
+    "kode": "GSHY-NS60LS",
+    "nama": "GS Hybrid NS60LS",
+    "harga": 936000
+  },
+  {
+    "kode": "GSHY-N50",
+    "nama": "GS Hybrid N50",
+    "harga": 996000
+  },
+  {
+    "kode": "GSHY-N50Z",
+    "nama": "GS Hybrid N50Z",
+    "harga": 1158000
+  },
+  {
+    "kode": "GSHY-NS70",
+    "nama": "GS Hybrid NS70",
+    "harga": 1263000
+  },
+  {
+    "kode": "GSHY-N70",
+    "nama": "GS Hybrid N70",
+    "harga": 1442000
+  },
+  {
+    "kode": "GSHY-N70Z",
+    "nama": "GS Hybrid N70Z",
+    "harga": 1527000
+  },
+  {
+    "kode": "GSHY-34B19LS",
+    "nama": "GS Hybrid 34B19LS",
+    "harga": 867000
+  },
+  {
+    "kode": "GSHY-34B19R",
+    "nama": "GS Hybrid 34B19R",
+    "harga": 867000
+  },
+  {
+    "kode": "GSHY-55D23L",
+    "nama": "GS Hybrid 55D23L",
+    "harga": 1122000
+  },
+  {
+    "kode": "GSHY-80D26L",
+    "nama": "GS Hybrid 80D26L",
+    "harga": 1728000
+  },
+  {
+    "kode": "GSMFN-NS40",
+    "nama": "GS MF NS40",
+    "harga": 1015000
+  },
+  {
+    "kode": "GSMFN-NS40Z",
+    "nama": "GS MF NS40Z",
+    "harga": 1085000
+  },
+  {
+    "kode": "GSMFN-NS40ZL",
+    "nama": "GS MF NS40ZL",
+    "harga": 1085000
+  },
+  {
+    "kode": "GSMFN-NS60",
+    "nama": "GS MF NS60",
+    "harga": 1181000
+  },
+  {
+    "kode": "GSMFN-NS60S",
+    "nama": "GS MF NS60S",
+    "harga": 1181000
+  },
+  {
+    "kode": "GSMFN-NS60L",
+    "nama": "GS MF NS60L",
+    "harga": 1181000
+  },
+  {
+    "kode": "GSMFN-NS60LS",
+    "nama": "GS MF NS60LS",
+    "harga": 1181000
+  },
+  {
+    "kode": "GSMFN-N50",
+    "nama": "GS MF N50",
+    "harga": 1258000
+  },
+  {
+    "kode": "GSMFN-N50Z",
+    "nama": "GS MF N50Z",
+    "harga": 1464000
+  },
+  {
+    "kode": "GSMFN-NS70",
+    "nama": "GS MF NS70",
+    "harga": 1594000
+  },
+  {
+    "kode": "GSMFN-34B19L",
+    "nama": "GS MF 34B19L",
+    "harga": 1089000
+  },
+  {
+    "kode": "GSMFN-55D23L",
+    "nama": "GS MF 55D23L",
+    "harga": 1410000
+  },
+  {
+    "kode": "GSMFN-80D26L",
+    "nama": "GS MF 80D26L",
+    "harga": 2169000
+  },
+  {
+    "kode": "GSMFN-N70",
+    "nama": "GS MF N70",
+    "harga": 1834000
+  },
+  {
+    "kode": "GSMFN-N70Z",
+    "nama": "GS MF N70Z",
+    "harga": 1922000
+  },
+  {
+    "kode": "GSMFOE-355LN2",
+    "nama": "GS MF OEM 355LN2",
+    "harga": 2109000
+  },
+  {
+    "kode": "GSMFOE-370LN3",
+    "nama": "GS MF OEM 370LN3",
+    "harga": 2935000
+  },
+  {
+    "kode": "GSMFOE-55B24LS",
+    "nama": "GS MF OEM 55B24LS",
+    "harga": 1417000
+  },
+  {
+    "kode": "GSMFOE-33LN0",
+    "nama": "GS MF OEM 33LN0",
+    "harga": 1561000
+  },
+  {
+    "kode": "GSMFOE-360LN1",
+    "nama": "GS MF OEM 360LN1",
+    "harga": 1977000
+  },
+  {
+    "kode": "GSCAL-65B24L",
+    "nama": "GS Calcium 65B24L",
+    "harga": 1548000
+  },
+  {
+    "kode": "GSCAL-65B24LS",
+    "nama": "GS Calcium 65B24LS",
+    "harga": 1548000
+  },
+  {
+    "kode": "GSCAL-65B24R",
+    "nama": "GS Calcium 65B24R",
+    "harga": 1548000
+  },
+  {
+    "kode": "GSCAL-75D23L",
+    "nama": "GS Calcium 75D23L",
+    "harga": 1872000
+  },
+  {
+    "kode": "GSCAL-105D31L",
+    "nama": "GS Calcium 105D31L",
+    "harga": 2529000
+  },
+  {
+    "kode": "GSCAL-105D31R",
+    "nama": "GS Calcium 105D31R",
+    "harga": 2529000
+  },
+  {
+    "kode": "GSMFISS-Q85",
+    "nama": "GS MF ISS Q85",
+    "harga": 4170000
+  },
+  {
+    "kode": "GSMFISS-S95",
+    "nama": "GS MF ISS S95",
+    "harga": 6211000
+  },
+  {
+    "kode": "GSMFISS-M42R",
+    "nama": "GS MF ISS M42R",
+    "harga": 2604000
+  },
+  {
+    "kode": "GSMFISS-N55",
+    "nama": "GS MF ISS N55",
+    "harga": 2913000
+  }
+]
