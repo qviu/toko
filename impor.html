@@ -163,7 +163,7 @@
                 <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Ulangi password <span class="font-normal">(hanya kalau belum pernah ada data pemilik)</span></span>
                     <input id="hbPass2" type="password" autocomplete="new-password" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
             </div>
-            <p class="mt-3 text-xs text-slate-600 dark:text-slate-400">Kolom <b>HARGA</b> di file dibaca sebagai <b>harga beli</b>. Merek & tanggal diambil dari isian di langkah 1. Disimpan terenkripsi bersama data kampanye (password yang sama) di <code>data/kampanye.enc.json</code>; tidak terlihat publik dan tidak ikut dicetak.</p>
+            <p class="mt-3 text-xs text-slate-600 dark:text-slate-400">Kolom <b>HARGA</b> di file dibaca sebagai <b>harga beli</b>. Merek & tanggal diambil dari isian di langkah 1; kalau file punya kolom <b>MEREK</b>, merek per baris yang dipakai (satu file bisa berisi banyak merek). Barang yang tidak ada di katalog tetap bisa dicari di mode pemilik. Disimpan terenkripsi bersama data kampanye (password yang sama) di <code>data/kampanye.enc.json</code>; tidak terlihat publik dan tidak ikut dicetak.</p>
             <div class="mt-3"><button type="button" id="hbLihat" class="px-3 py-1.5 text-xs font-semibold rounded-lg ring-1 ring-violet-300 dark:ring-violet-500/40 hover:bg-violet-100 dark:hover:bg-violet-500/10">Lihat harga beli tersimpan</button></div>
             <div id="hbDaftar" class="mt-3 text-sm"></div>
         </div>
@@ -585,6 +585,7 @@ function buildItems(t) {
         const kodeOk = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && !RX.kode.test(kode);
         const ok = kodeOk && (harga > 0 || diskon > 0);
         const ekstra = {};
+        if (isHargaBeli() && t.kolomK && t.kolomK.merek >= 0 && clean(r[t.kolomK.merek])) ekstra.merek = clean(r[t.kolomK.merek]).toUpperCase();
         if (isKampanye() && t.kolomK) {
             const k = t.kolomK, ambil = c => c >= 0 ? r[c] : '';
             if (k.merek >= 0 && clean(ambil(k.merek))) ekstra.merek = clean(ambil(k.merek)).toUpperCase();
@@ -778,7 +779,7 @@ function bangunUlang() {
             t.map.harga = $('kJenis').value === 'persen' && persen >= 0 ? persen : t.mapAsli.harga;
             t.kolomK = kolomKampanye(t);
             t.kolomPersen = t.map.harga === persen ? -1 : persen;
-        } else t.map.harga = t.mapAsli.harga;
+        } else { t.map.harga = t.mapAsli.harga; t.kolomK = isHargaBeli() ? kolomKampanye(t) : null; }
         buildItems(t); t.include = t.items.length > 0;
     }
     renderAll();
@@ -1191,8 +1192,8 @@ async function gh(path, opts = {}) {
 // ---------- kampanye pemilik (terenkripsi) ----------
 function merekNama() {
     const isian = clean($('merek').value).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
-    if (isian || !isKampanye()) return isian;
-    // kampanye multi-merek tanpa isian merek: pakai merek terbanyak di kolom merek file
+    if (isian || !(isKampanye() || isHargaBeli())) return isian;
+    // kampanye / harga beli multi-merek tanpa isian merek: pakai merek terbanyak di kolom merek file
     const hitung = {};
     itemsFile().forEach(i => { if (i.merek) hitung[i.merek] = (hitung[i.merek] || 0) + 1; });
     return Object.entries(hitung).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
@@ -1309,7 +1310,7 @@ async function lihatKampanye() {
 async function simpanHargaBeli(lewatGithub) {
     const status = $('saveStatus');
     const supplier = clean($('hbSupplier').value), merek = merekNama(), tanggal = $('tanggal').value, pw = $('hbPass').value;
-    if (!merek) { alert('Isi merek barang di langkah 1 (harus sama dengan merek di katalog).'); $('merek').focus(); return; }
+    if (!merek) { alert('Isi merek barang di langkah 1 (harus sama dengan merek di katalog), atau sertakan kolom MEREK di file.'); $('merek').focus(); return; }
     if (!tanggal) { alert('Isi tanggal harga beli.'); return; }
     if (!itemsFile().length) { alert('Belum ada barang yang terbaca.'); return; }
     if (!pw) { alert('Isi password pemilik.'); $('hbPass').focus(); return; }
@@ -1322,11 +1323,11 @@ async function simpanHargaBeli(lewatGithub) {
         const lama = data.hargaBeli.findIndex(h => h.merek === merek && sama(h.supplier, supplier) && h.tanggal === tanggal);
         if (lama >= 0 && !confirm(`Harga beli ${merek}${supplier ? ' dari ' + supplier : ''} tanggal ${formatTanggal(tanggal, true)} sudah ada. Timpa?`)) { status.textContent = 'Dibatalkan.'; return; }
         const h = { id: lama >= 0 ? data.hargaBeli[lama].id : 'hb' + Date.now().toString(36), supplier, merek, tanggal,
-            items: itemsFile().map(i => ({ kode: i.kode, nama: i.nama, harga: i.harga })) };
+            items: itemsFile().map(i => ({ kode: i.kode, nama: i.nama, harga: i.harga, ...(i.merek && i.merek !== merek ? { merek: i.merek } : {}) })) };
         if (lama >= 0) data.hargaBeli[lama] = h; else data.hargaBeli.push(h);
         status.innerHTML = '<span class="text-violet-700">Mengenkripsi & menyimpan…</span>';
         await simpanKampanyeEnc(data, pw, sha, lewatGithub);
-        status.innerHTML = `<div class="p-3 rounded-xl bg-violet-50 text-violet-900 border border-violet-200">🔒 Harga beli ${esc(merek)} (${fmt(h.items.length)} barang, ${formatTanggal(tanggal, true)}) ${lewatGithub ? 'tersimpan terenkripsi. Buka <b>Mode pemilik</b> di halaman cek harga untuk melihatnya.' : 'terunduh sebagai <code>kampanye.enc.json</code>. Upload ke folder <code>data/</code> di GitHub (timpa file lama).'}</div>`;
+        status.innerHTML = `<div class="p-3 rounded-xl bg-violet-50 text-violet-900 border border-violet-200">🔒 Harga beli ${esc(merek)}${(n => n > 1 ? ` + ${n - 1} merek lain` : '')(new Set(h.items.map(i => i.merek || merek)).size)} (${fmt(h.items.length)} barang, ${formatTanggal(tanggal, true)}) ${lewatGithub ? 'tersimpan terenkripsi. Buka <b>Mode pemilik</b> di halaman cek harga untuk melihatnya.' : 'terunduh sebagai <code>kampanye.enc.json</code>. Upload ke folder <code>data/</code> di GitHub (timpa file lama).'}</div>`;
     } catch (err) {
         console.error(err);
         status.innerHTML = `<div class="p-3 rounded-xl bg-red-50 text-red-800 border border-red-200">Gagal: ${err.kode === 'KRIPTO_TIDAK_ADA' ? peringatanKriptoHTML() : esc(err.message)}</div>`;
@@ -1345,7 +1346,7 @@ async function lihatHargaBeli() {
             box.innerHTML = !data.hargaBeli.length ? '<span class="text-xs text-slate-500">Belum ada harga beli tersimpan.</span>' : `
             <table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1">Merek</th><th>Supplier</th><th>Tanggal</th><th class="text-right">Barang</th><th></th></tr></thead><tbody>
             ${data.hargaBeli.map((h, i) => `<tr class="border-t border-violet-100 dark:border-violet-500/20">
-                <td class="py-1.5 font-semibold">${esc(h.merek)}</td><td>${esc(h.supplier || '-')}</td><td>${formatTanggal(h.tanggal, true)}</td>
+                <td class="py-1.5 font-semibold">${esc(h.merek)}${(n => n > 1 ? ` <span class="font-normal text-xs">+ ${n - 1} merek lain</span>` : '')(new Set(h.items.map(i => i.merek || h.merek)).size)}</td><td>${esc(h.supplier || '-')}</td><td>${formatTanggal(h.tanggal, true)}</td>
                 <td class="text-right">${fmt(h.items.length)}</td>
                 <td class="text-right"><button type="button" data-hapus="${i}" class="text-rose-700 hover:underline">Hapus</button></td></tr>`).join('')}
             </tbody></table>`;
@@ -1463,7 +1464,7 @@ $('fileInput').addEventListener('change', async e => {
         state.active = state.tables.reduce((b, t, i) => t.items.length > state.tables[b].items.length ? i : b, 0);
         isiTanggalOtomatis();
         state.modeManual = false;
-        hideProgress(); renderAll(); bandingkan();
+        hideProgress(); if (isKampanye() || isHargaBeli()) bangunUlang(); else renderAll(); bandingkan();
     } catch (err) {
         console.error(err);
         setProgress('Gagal: ' + (err?.message || err), 0);
@@ -1484,7 +1485,8 @@ document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('c
     state.modeManual = true; $('modeNote').textContent = '';
     // kampanye membaca kolom harga secara berbeda (harga khusus / persen), jadi hitung ulang barang
     const kini = document.querySelector('input[name=mode]:checked').value;
-    if ((kini === 'kampanye') !== (modeSebelumnya === 'kampanye')) bangunUlang(); else { renderPreview(); renderSave(); }
+    const khusus = m => m === 'kampanye' || m === 'hargabeli';      // dua mode ini membaca kolom tambahan (merek per baris, dll.)
+    if (kini !== modeSebelumnya && (khusus(kini) || khusus(modeSebelumnya))) bangunUlang(); else { renderPreview(); renderSave(); }
     modeSebelumnya = kini;
 }));
 $('kJenis').addEventListener('input', () => { $('kJenis').dataset.manual = '1'; if (isKampanye()) bangunUlang(); });

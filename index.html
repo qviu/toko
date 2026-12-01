@@ -960,7 +960,7 @@ const pemilik = { aktif: false, kampanye: [], hargaBeli: [], idx: new Map(), bel
 /**
  * Indeks kampanye per merek+kode. Satu kampanye bisa berisi beberapa merek (merek per barang).
  * Barang kampanye yang tidak ada di daftar HET (mis. merek tanpa daftar HET) dibuatkan kartu
- * tersendiri yang hanya muncul di pencarian mode pemilik.
+ * tersendiri yang hanya muncul di pencarian mode pemilik. Begitu juga barang yang hanya punya harga beli.
  */
 async function bangunIndexKampanye() {
     const today = hariIni();
@@ -979,7 +979,9 @@ async function bangunIndexKampanye() {
     // harga beli: per merek+kode, ambil tanggal terbaru per supplier
     pemilik.beli = new Map();
     for (const h of pemilik.hargaBeli) for (const it of h.items) {
-        const key = (h.merek || '').toUpperCase() + '|' + normalizeText(it.kode);
+        const merek = (it.merek || h.merek || '').toUpperCase();      // satu daftar harga beli bisa berisi banyak merek
+        const key = merek + '|' + normalizeText(it.kode);
+        if (!info.has(key)) info.set(key, { kode: it.kode, nama: it.nama, merek, kodeSup: '' });
         const list = pemilik.beli.get(key) || [];
         const sup = (h.supplier || '').toLowerCase(), i = list.findIndex(x => (x.supplier || '').toLowerCase() === sup);
         const baru = { harga: it.harga, tanggal: h.tanggal, supplier: h.supplier || '' };
@@ -1030,6 +1032,12 @@ function kampanyeHTML(b) {
     }).join('');
 }
 
+/** "SH" atau "SH + 60 merek lain" untuk daftar harga beli yang berisi banyak merek. */
+function labelMerekHB(h) {
+    const n = new Set(h.items.map(i => i.merek || h.merek)).size;
+    return n > 1 ? `${h.merek} + ${n - 1} merek lain` : h.merek;
+}
+
 /** Harga beli toko (mode pemilik) + selisih terhadap harga jual di katalog. */
 function hargaBeliHTML(b) {
     if (!pemilik.aktif) return '';
@@ -1072,7 +1080,7 @@ function renderPemilikIsi() {
     const today = hariIni();
     const relevan = pemilik.kampanye.filter(k => k.selesai >= today).sort((a, b) => a.mulai.localeCompare(b.mulai));
     $('pemilikIsi').innerHTML = `
-        ${pemilik.hargaBeli.length ? `<div class="text-xs mb-3 p-2 rounded-lg bg-violet-50 dark:bg-violet-500/10">Harga beli tersimpan: ${pemilik.hargaBeli.map(h => `<b>${esc(h.merek)}</b> (${rupiah(h.items.length)} barang, ${formatTanggal(h.tanggal, true)})`).join(', ')}. Tampil di kartu barang.</div>` : ''}
+        ${pemilik.hargaBeli.length ? `<div class="text-xs mb-3 p-2 rounded-lg bg-violet-50 dark:bg-violet-500/10">Harga beli tersimpan: ${pemilik.hargaBeli.map(h => `<b>${esc(labelMerekHB(h))}</b>${h.supplier ? ' dari ' + esc(h.supplier) : ''} (${rupiah(h.items.length)} barang, ${formatTanggal(h.tanggal, true)})`).join(', ')}. Tampil di kartu barang.</div>` : ''}
         <div class="text-sm mb-3">${relevan.length ? `${relevan.length} kampanye aktif / akan datang:` : 'Tidak ada kampanye aktif saat ini.'}</div>
         <div class="space-y-2">${relevan.map(k => `
             <div class="rounded-xl ring-1 ring-violet-200 dark:ring-violet-500/30 p-3">
