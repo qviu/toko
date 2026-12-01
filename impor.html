@@ -570,7 +570,62 @@ function buildItems(t) {
         if (ok) items.push({ kode, nama, harga, ...(diskon ? { diskon } : {}), ...ekstra, berlaku, _src: t.idx, _row: i });
         else if (r.some(v => v !== '' && v != null)) skipped.push({ row: r, i, src: t.name });
     });
+    gabungBarisLanjutan(t, items, skipped);
     t.items = items; t.skipped = skipped;
+}
+
+/**
+ * Perapian nama:
+ * - kolom tanpa judul di antara kolom nama dan harga yang berisi teks (mis. "ALFIN") ikut ditambahkan ke nama;
+ * - baris lanjutan (hanya teks deskripsi, tanpa kode & harga) tepat di atas/bawah sebuah barang
+ *   digabungkan ke nama barang itu. Umum di PDF dari Excel dengan sel deskripsi bertumpuk.
+ */
+function gabungBarisLanjutan(t, items, skipped) {
+    const { nama: nc, harga: hc, kode: kc } = t.map;
+    if (nc < 0) return;
+    const hdr = t.map.headerRow >= 0 ? t.rows[t.map.headerRow] : [];
+    const kolomTambahan = [];
+    for (let c = Math.min(nc, hc < 0 ? nc : hc) + 1; c < Math.max(nc, hc); c++) {
+        if (c === kc || c === t.map.tgl || clean(hdr[c] ?? '')) continue;
+        const isi = t.rows.slice(t.map.headerRow + 1).map(r => clean(r[c] ?? '')).filter(Boolean);
+        if (isi.length && isi.every(v => /[a-z]/i.test(v) && v.length <= 20)) kolomTambahan.push(c);
+    }
+    const perBaris = new Map(items.map(it => [it._row, it]));
+    const kolomCyl = hdr.findIndex(h => /^(cyl\.?|cylinder|silinder)$/i.test(clean(h ?? '')));
+    const perSet = hc >= 0 && /\bset\b/i.test(String(hdr[hc] ?? ''));
+    const hanyaDeskripsi = r => {
+        const isi = r.map((v, c) => [c, clean(v ?? '')]).filter(([, v]) => v);
+        return isi.length && isi.every(([c]) => c === nc || kolomTambahan.includes(c)) && !/^\d+\s*\.{2,}\s*\d+$/.test(isi[0][1]);
+    };
+    const pakai = new Set();
+    const yatim = new Set(skipped.filter(sk => hanyaDeskripsi(sk.row)).map(sk => sk.i));
+    for (const sk of skipped) {
+        if (!yatim.has(sk.i)) continue;
+        const atas = perBaris.get(sk.i - 1), bawah = perBaris.get(sk.i + 1);
+        // sel bertumpuk rata tengah: ada baris lanjutan di atas DAN di bawah barang -> milik barang itu;
+        // selain itu utamakan barang di bawahnya (Excel bawaan rata bawah), kalau tidak ada, barang di atasnya
+        const target = bawah && yatim.has(sk.i + 2) ? bawah
+            : atas && yatim.has(sk.i - 2) ? atas
+            : bawah || atas;
+        if (!target || t.edits[target._row]?.nama != null) continue;
+        (target._lanjut ||= []).push({ i: sk.i, teks: clean(sk.row[nc] ?? '') });
+        pakai.add(sk);
+    }
+    for (const it of items) if (it._lanjut) {
+        it.nama = clean(it.nama + ' ' + it._lanjut.sort((a, b) => a.i - b.i).map(x => x.teks).join(' ')).replace(/\s+,/g, ',').replace(/,$/, '');
+        delete it._lanjut;
+    }
+    for (let i = skipped.length - 1; i >= 0; i--) if (pakai.has(skipped[i])) skipped.splice(i, 1);
+    for (const it of items) {
+        if (t.edits[it._row]?.nama != null) continue;
+        const r = t.rows[it._row];
+        const tambah = kolomTambahan.map(c => clean(r[c] ?? '')).filter(v => v && !it.nama.toUpperCase().includes(v.toUpperCase()));
+        if (tambah.length) it.nama = clean(it.nama + ' ' + tambah.join(' '));
+        // jumlah silinder & satuan harga (mis. piston dijual per set)
+        const cyl = kolomCyl >= 0 ? clean(r[kolomCyl] ?? '') : '';
+        if (/^\d{1,2}$/.test(cyl)) it.nama += ` · ${cyl} CYL`;
+        if (perSet && !/per set/i.test(it.nama)) it.nama += ' (per set)';
+    }
 }
 
 /** Barang yang benar-benar ada di file supplier. */

@@ -332,7 +332,7 @@ async function cariHargaBarang(rawKeywords) {
         const list = [];
         const sumber = pemilik.aktif && pemilik.ekstra.length ? dataBarang.concat(pemilik.ekstra) : dataBarang;
         for (const b of sumber) {
-            if (b._k.includes(k) || b._n.includes(k)) list.push(b);
+            if (b._k.includes(k) || b._n.includes(k) || (k.length >= 4 && normalizeText(b.merek).includes(k))) list.push(b);
         }
         // kode yang persis sama tampil paling atas
         list.sort((a, b) => (b._k === k) - (a._k === k) || a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
