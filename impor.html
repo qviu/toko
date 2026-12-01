@@ -17,6 +17,7 @@
     <!-- OCR untuk gambar / PDF hasil scan -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <script src="js/tanggal.js"></script>
+    <script src="js/rahasia.js"></script>
     <style>
         .tbl td, .tbl th { padding: 6px 10px; border-bottom: 1px solid rgb(148 163 184 / .2); white-space: nowrap; }
         .tbl thead th { position: sticky; top: 0; z-index: 1; }
@@ -121,7 +122,7 @@
     <section id="step4" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
         <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">4</span>Simpan</h2>
         <div class="text-sm mb-3">Nama file: <code id="outName" class="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></code></div>
-        <div class="grid sm:grid-cols-3 gap-3 mb-2">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2">
             <label class="flex gap-3 p-3 rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-blue-500 has-[:checked]:bg-blue-50/60 dark:has-[:checked]:bg-blue-500/10">
                 <input type="radio" name="mode" id="modeAktif" value="aktif" checked class="mt-1 w-4 h-4">
                 <span><b class="text-sm">Daftar lengkap</b><span class="block text-xs text-slate-500 dark:text-slate-400">Semua barang merek ini. Menggantikan daftar lama.</span></span>
@@ -134,6 +135,10 @@
                 <input type="radio" name="mode" id="modeArsip" value="arsip" class="mt-1 w-4 h-4">
                 <span><b class="text-sm">Arsip riwayat (daftar lama)</b><span class="block text-xs text-slate-500 dark:text-slate-400">Hanya menambah riwayat harga; daftar aktif tidak berubah.</span></span>
             </label>
+            <label class="flex gap-3 p-3 rounded-xl ring-1 ring-violet-200 dark:ring-violet-500/30 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-violet-500 has-[:checked]:bg-violet-50/60 dark:has-[:checked]:bg-violet-500/10">
+                <input type="radio" name="mode" id="modeKampanye" value="kampanye" class="mt-1 w-4 h-4">
+                <span><b class="text-sm">🔒 Kampanye pemilik</b><span class="block text-xs text-slate-500 dark:text-slate-400">Diskon khusus supplier untuk toko. Disimpan terenkripsi, tidak terlihat publik.</span></span>
+            </label>
         </div>
         <div id="modeNote" class="text-xs text-blue-700 dark:text-blue-300 mb-4"></div>
         <label id="bawaHilangWrap" class="flex items-start gap-2 text-sm mb-2"><input id="bawaHilang" type="checkbox" checked class="w-4 h-4 mt-0.5">
@@ -142,6 +147,38 @@
         <label id="replaceOldWrap" class="flex items-center gap-2 text-sm mb-4"><input id="replaceOld" type="checkbox" checked class="w-4 h-4">
             Ganti daftar lama merek yang sama (daftar lama dipindah ke riwayat harga)</label>
         <div id="filesPreview" class="text-xs text-slate-600 dark:text-slate-400 mb-4"></div>
+
+        <!-- KAMPANYE PEMILIK -->
+        <div id="kampanyePanel" class="hidden mb-5 rounded-xl ring-1 ring-violet-200 dark:ring-violet-500/30 bg-violet-50/40 dark:bg-violet-500/5 p-4">
+            <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <label class="block sm:col-span-2"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Nama kampanye</span>
+                    <input id="kNama" placeholder="mis. Promo Akhir Tahun Kampas Rem" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+                <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Mulai</span>
+                    <input id="kMulai" type="date" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+                <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Selesai</span>
+                    <input id="kSelesai" type="date" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+                <label class="block sm:col-span-2"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Isi kolom HARGA di file adalah</span>
+                    <select id="kJenis" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg">
+                        <option value="harga">Harga khusus kampanye (Rp)</option>
+                        <option value="persen">Diskon % per barang</option>
+                        <option value="rata">— (diskon % sama untuk semua barang)</option>
+                    </select></label>
+                <label id="kRataWrap" class="hidden"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Diskon untuk semua (%)</span>
+                    <input id="kRata" type="number" min="0.1" max="99" step="0.1" placeholder="mis. 10" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+                <label class="block sm:col-span-2 lg:col-span-4"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Catatan / syarat (opsional)</span>
+                    <input id="kCatatan" placeholder="mis. min. pembelian 10 pcs, berlaku untuk order via sales" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+                <label class="block sm:col-span-2"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Password pemilik</span>
+                    <input id="kPass" type="password" autocomplete="current-password" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+                <label class="block sm:col-span-2"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Ulangi password <span class="font-normal">(hanya saat pertama kali)</span></span>
+                    <input id="kPass2" type="password" autocomplete="new-password" class="mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></label>
+            </div>
+            <p class="mt-3 text-xs text-slate-600 dark:text-slate-400">Data kampanye dienkripsi di browser ini (AES-256) sebelum disimpan ke <code>data/kampanye.enc.json</code>. Repo & situs ini publik, jadi <b>gunakan password panjang (min. 12 karakter) yang tidak dipakai di tempat lain</b>. Password tidak bisa dipulihkan kalau lupa.</p>
+            <div class="mt-3 flex flex-wrap gap-2 items-center">
+                <button type="button" id="kLihat" class="px-3 py-1.5 text-xs font-semibold rounded-lg ring-1 ring-violet-300 dark:ring-violet-500/40 hover:bg-violet-100 dark:hover:bg-violet-500/10">Lihat kampanye tersimpan</button>
+                <span class="text-xs text-slate-500">Pakai token GitHub di bawah (kalau diisi) atau data di situs.</span>
+            </div>
+            <div id="kDaftar" class="mt-3 text-sm"></div>
+        </div>
 
         <div class="grid md:grid-cols-2 gap-4">
             <div class="ring-1 ring-slate-200 dark:ring-slate-800 rounded-xl p-4">
@@ -505,10 +542,17 @@ function buildItems(t) {
         const e = t.edits[i] || {};
         const kode = clean(e.kode ?? (kc >= 0 ? r[kc] : '')).toUpperCase();
         const nama = clean(e.nama ?? (nc >= 0 ? r[nc] : ''));
-        const harga = e.harga != null ? parsePrice(e.harga) : (hc >= 0 ? parsePrice(r[hc]) : 0);
         const berlaku = e.berlaku != null ? parseTanggal(e.berlaku) : (tc >= 0 ? parseTanggal(r[tc]) : '');
-        const ok = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && harga > 0 && !RX.kode.test(kode);
-        if (ok) items.push({ kode, nama, harga, berlaku, _src: t.idx, _row: i });
+        const mentah = e.harga ?? (hc >= 0 ? r[hc] : '');
+        let harga = parsePrice(mentah), diskon = 0;
+        if (isKampanye()) {
+            const jenis = $('kJenis').value;
+            if (jenis === 'persen') { diskon = parsePersen(mentah); harga = 0; }
+            else if (jenis === 'rata') { diskon = parsePersen($('kRata').value); harga = 0; }
+        }
+        const kodeOk = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && !RX.kode.test(kode);
+        const ok = kodeOk && (harga > 0 || diskon > 0);
+        if (ok) items.push({ kode, nama, harga, ...(diskon ? { diskon } : {}), berlaku, _src: t.idx, _row: i });
         else if (r.some(v => v !== '' && v != null)) skipped.push({ row: r, i, src: t.name });
     });
     t.items = items; t.skipped = skipped;
@@ -578,7 +622,41 @@ function keteranganMap() {
     return m;
 }
 
-function bawaHilangAktif() { return !isUpdate() && !isArsip() && $('replaceOld').checked && $('bawaHilang').checked; }
+function bawaHilangAktif() { return !isUpdate() && !isArsip() && !isKampanye() && $('replaceOld').checked && $('bawaHilang').checked; }
+
+/** Kolom diskon %: judul "Disc / Diskon / Potongan / %" atau isinya persen (10%, 0,15). */
+function cariKolomPersen(t) {
+    const hdr = t.map.headerRow >= 0 ? t.rows[t.map.headerRow] : [];
+    const data = t.rows.slice(t.map.headerRow + 1, t.map.headerRow + 500);
+    const ncol = Math.max(0, ...data.map(r => r.length));
+    let best = -1, bestScore = 0;
+    for (let c = 0; c < ncol; c++) {
+        if (c === t.map.kode || c === t.map.nama) continue;
+        const judul = /(disc|diskon|potongan|discount|%)/i.test(String(hdr[c] ?? ''));
+        const isi = data.filter(r => { const v = r[c]; return parsePersen(v) && (judul || String(v).includes('%') || (typeof v === 'number' && v < 1)); }).length / Math.max(1, data.length);
+        const score = isi + (judul ? 0.5 : 0);
+        if (isi > 0.3 && score > bestScore) { best = c; bestScore = score; }
+    }
+    return best;
+}
+
+/** Hitung ulang semua tabel (mis. setelah ganti mode / jenis potongan kampanye). */
+function bangunUlang() {
+    for (const t of state.tables) {
+        if (t.jenis === 'keterangan') continue;
+        t.mapAsli ||= { ...t.map };
+        if (isKampanye()) {
+            // file kampanye sering hanya berisi kolom diskon %, bukan harga
+            const persen = cariKolomPersen(t);
+            if (persen >= 0 && (t.mapAsli.harga < 0 || $('kJenis').dataset.manual !== '1')) {
+                if (t.mapAsli.harga < 0) $('kJenis').value = 'persen';
+            }
+            t.map.harga = $('kJenis').value === 'persen' && persen >= 0 ? persen : t.mapAsli.harga;
+        } else t.map.harga = t.mapAsli.harga;
+        buildItems(t); t.include = t.items.length > 0;
+    }
+    renderAll();
+}
 
 /** Kode yang tidak ada lagi di daftar lengkap baru: tetap disimpan dengan harga terakhir + status. */
 function barisLanjutan(base) {
@@ -644,6 +722,12 @@ function markSuspects(items) {
     });
 }
 
+function nilaiKampanyeHTML(it) {
+    const net = it._lama ? hargaKampanye(it, it._lama) : it.harga;
+    const pct = it._lama && net ? Math.round((1 - net / it._lama) * 1000) / 10 : it.diskon;
+    return `${net ? fmt(net) : ''} ${pct ? `<span class="text-xs text-violet-700 dark:text-violet-300">(−${pct.toLocaleString('id-ID')}%)</span>` : ''}`;
+}
+
 function renderPreview() {
     const items = allItems();
     markSuspects(items);
@@ -661,12 +745,20 @@ function renderPreview() {
     const today = hariIni();
     const nFuture = items.filter(i => (i.berlaku || def) > today).length;
     const bd = hitungBanding(itemsFile());
+    if (isKampanye()) {
+        const pot = itemsFile().filter(i => i._lama).map(i => 1 - hargaKampanye(i, i._lama) / i._lama);
+        const tanpaHet = itemsFile().filter(i => !i._lama).length;
+        $('summaryBanding').innerHTML = `<div class="rounded-xl ring-1 ring-violet-200 dark:ring-violet-500/30 p-3 text-xs">🔒 <b>Kampanye pemilik</b>: ${fmt(itemsFile().length)} barang` +
+            (pot.length ? ` · potongan rata-rata <b>${(pot.reduce((a, b) => a + b, 0) / pot.length * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%</b> dari HET` : '') +
+            (tanpaHet && bd ? ` · <span class="text-amber-700 dark:text-amber-300">${fmt(tanpaHet)} kode tidak ada di daftar HET aktif</span>` : '') +
+            (!bd ? ' · isi merek untuk membandingkan dengan HET' : '') + '</div>';
+    }
     const lanjut = items.filter(i => i._carry);
     const hitungStatus = list => { const c = {}; list.forEach(i => c[i.status] = (c[i.status] || 0) + 1); return c; };
     const ringkasStatus = list => Object.entries(hitungStatus(list)).map(([k, n]) => `${fmt(n)} ${LABEL_STATUS[k] || k}`).join(', ');
     const dariAktif = lanjut.filter(i => i._carry === 'aktif'), dariKet = lanjut.filter(i => i._carry !== 'aktif');
     const chip = (n, label, cls) => `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${fmt(n)} ${label}</span>`;
-    $('summaryBanding').innerHTML = !bd ? '' : !bd.aktif ? (lanjut.length ? `<div class="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 p-3 text-xs">${fmt(lanjut.length)} kode dari sheet keterangan ikut disimpan (${ringkasStatus(lanjut)}).</div>` : '') : `
+    if (!isKampanye()) $('summaryBanding').innerHTML = !bd ? '' : !bd.aktif ? (lanjut.length ? `<div class="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 p-3 text-xs">${fmt(lanjut.length)} kode dari sheet keterangan ikut disimpan (${ringkasStatus(lanjut)}).</div>` : '') : `
         <div class="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 p-3">
             <div class="text-xs text-slate-500 dark:text-slate-400 mb-1.5">Dibanding daftar aktif <b>${esc(clean($('merek').value).toUpperCase())}</b> (${fmt(bd.aktif)} kode):</div>
             <div class="flex flex-wrap gap-1.5">
@@ -691,7 +783,7 @@ function renderPreview() {
             ${tglList.length > 8 ? `<span class="text-slate-400">+${tglList.length - 8} tanggal lain</span>` : ''}
         </div>` + (nFuture ? `<div class="mt-1 text-xs text-purple-700 dark:text-purple-300">${fmt(nFuture)} harga bertanggal di masa depan. Halaman cek harga tetap memakai harga lama sampai tanggal itu, lalu otomatis berganti.</div>` : '') : '');
 
-    let html = `<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th>${bd ? '<th class="text-right">Harga lama</th>' : ''}<th class="text-right">Harga</th>${items.some(i => i.status) ? '<th>Keterangan</th>' : ''}</tr></thead><tbody>`;
+    let html = `<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th>${bd ? `<th class="text-right">${isKampanye() ? 'HET' : 'Harga lama'}</th>` : ''}<th class="text-right">${isKampanye() ? 'Harga kampanye' : 'Harga'}</th>${items.some(i => i.status) ? '<th>Keterangan</th>' : ''}</tr></thead><tbody>`;
     const adaStatus = items.some(i => i.status);
     if (adaStatus && $('onlyStatus')?.checked) shown = items.filter(i => i.status).slice(0, PREVIEW_LIMIT);
     shown.forEach((it, n) => {
@@ -700,9 +792,9 @@ function renderPreview() {
             <td ${ed} data-f="kode" class="font-semibold">${esc(it.kode)}</td>
             <td ${ed} data-f="nama">${esc(it.nama)}</td>
             <td ${ed} data-f="berlaku" class="${it.berlaku ? '' : 'text-slate-400'}">${it.berlaku ? formatTanggal(it.berlaku, true) : formatTanggal(def, true)}</td>
-            ${bd ? `<td class="text-right text-xs">${it._carry ? '' : it._lama == null ? '<span class="text-blue-600 dark:text-blue-400 font-semibold">baru</span>'
+            ${bd && isKampanye() ? `<td class="text-right text-xs text-slate-500">${it._lama ? fmt(it._lama) : '<span class="text-amber-600">tidak ada</span>'}</td>` : bd ? `<td class="text-right text-xs">${it._carry ? '' : it._lama == null ? '<span class="text-blue-600 dark:text-blue-400 font-semibold">baru</span>'
                 : `<span class="text-slate-400">${fmt(it._lama)}</span> ${it.harga > it._lama ? '<span class="text-rose-600">▲</span>' : it.harga < it._lama ? '<span class="text-emerald-600">▼</span>' : ''}`}</td>` : ''}
-            <td ${ed} data-f="harga" class="text-right">${it.harga ? fmt(it.harga) : '<span class="text-slate-400">—</span>'}</td>
+            <td ${ed} data-f="harga" class="text-right">${isKampanye() ? nilaiKampanyeHTML(it) : it.harga ? fmt(it.harga) : '<span class="text-slate-400">—</span>'}</td>
             ${adaStatus ? `<td class="text-xs">${it.status ? `<span class="px-1.5 py-0.5 rounded ${it.status === 'discontinue' ? 'bg-rose-100 text-rose-800' : it.status === 'diganti' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${esc(LABEL_STATUS[it.status] || it.status)}${it.pengganti ? ' → ' + esc(it.pengganti) : ''}</span>` : ''}</td>` : ''}</tr>`;
     });
     $('previewTable').innerHTML = html + '</tbody>';
@@ -728,6 +820,20 @@ function tanggalFile(f) { const m = f.match(/^(\d{2})(\d{2})(\d{2})_/); return m
 
 function isArsip() { return $('modeArsip').checked; }
 function isUpdate() { return $('modeUpdate').checked; }
+function isKampanye() { return $('modeKampanye').checked; }
+const KAMPANYE_FILE = 'kampanye.enc.json';
+
+/** "10%", "10", 0.1, "12,5 %" -> 10 / 12.5 (persen). 0 kalau bukan persen yang wajar. */
+function parsePersen(v) {
+    let n;
+    if (typeof v === 'number') n = v > 0 && v < 1 ? v * 100 : v;
+    else {
+        const s = String(v ?? '').replace(/\s/g, '').replace('%', '').replace(',', '.');
+        if (!/^\d+(\.\d+)?$/.test(s)) return 0;
+        n = parseFloat(s); if (n > 0 && n < 1 && !String(v).includes('%')) n *= 100;
+    }
+    return n > 0 && n < 100 ? Math.round(n * 100) / 100 : 0;
+}
 
 function newFileList(current) {
     if (isArsip()) return [...current];
@@ -750,9 +856,18 @@ function newRiwayat(currentFiles, currentRiwayat) {
 function renderSave() {
     const name = outFileName();
     $('outName').textContent = name || '(isi merek & tanggal dulu)';
-    if (!name) { $('filesPreview').textContent = ''; return; }
-    $('replaceOldWrap').classList.toggle('hidden', isArsip() || isUpdate());
-    $('bawaHilangWrap').classList.toggle('hidden', isArsip() || isUpdate() || !$('replaceOld').checked);
+    $('kampanyePanel').classList.toggle('hidden', !isKampanye());
+    if (!name && !isKampanye()) { $('filesPreview').textContent = ''; return; }
+    $('replaceOldWrap').classList.toggle('hidden', isArsip() || isUpdate() || isKampanye());
+    $('bawaHilangWrap').classList.toggle('hidden', isArsip() || isUpdate() || isKampanye() || !$('replaceOld').checked);
+    $('kampanyePanel').classList.toggle('hidden', !isKampanye());
+    $('kRataWrap').classList.toggle('hidden', $('kJenis').value !== 'rata');
+    $('btnDownload').textContent = isKampanye() ? 'Unduh kampanye.enc.json' : 'Unduh JSON + files.json';
+    if (isKampanye()) {
+        $('outName').textContent = `data/${KAMPANYE_FILE} (terenkripsi)`;
+        $('filesPreview').innerHTML = 'Daftar harga publik tidak berubah. Kampanye ini hanya terlihat setelah membuka <b>Mode pemilik</b> di halaman cek harga.';
+        return;
+    }
     if (isArsip()) {
         // peringatan kalau "arsip" ternyata lebih baru dari daftar aktif merek yang sama
         const aktif = state.fileList.filter(f => merekFromFile(f) === slugMerek()).sort().pop();
@@ -868,7 +983,7 @@ function hitungBanding(items) {
 
 /** File yang isinya jauh lebih sedikit dari daftar aktif kemungkinan besar update sebagian. */
 function pilihModeOtomatis() {
-    if (state.modeManual || isArsip()) return;
+    if (state.modeManual || isArsip() || isKampanye()) return;
     const r = hitungBanding(itemsFile()); if (!r || !r.aktif) return;
     const update = r.porsi < 0.6;
     $(update ? 'modeUpdate' : 'modeAktif').checked = true;
@@ -923,7 +1038,104 @@ async function gh(path, opts = {}) {
     return res.json();
 }
 
+// ---------- kampanye pemilik (terenkripsi) ----------
+function merekNama() { return clean($('merek').value).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+
+/** Ambil file terenkripsi: lewat GitHub (kalau ada token) atau dari situs. null kalau belum ada. */
+async function ambilKampanyeEnc() {
+    if ($('ghToken').value.trim()) {
+        const meta = await gh(CFG.dataDir + KAMPANYE_FILE);
+        return meta ? { berkas: JSON.parse(b64decode(meta.content)), sha: meta.sha } : null;
+    }
+    const res = await fetch(CFG.dataDir + KAMPANYE_FILE, { cache: 'no-store' });
+    return res.ok ? { berkas: await res.json() } : null;
+}
+
+async function bukaKampanye(password, baruBoleh) {
+    const ada = await ambilKampanyeEnc();
+    if (!ada) {
+        if (!baruBoleh) throw new Error('Belum ada kampanye tersimpan.');
+        if (password.length < 12) throw new Error('Password minimal 12 karakter.');
+        if (password !== $('kPass2').value) throw new Error('Ini kampanye pertama: isi "Ulangi password" dengan password yang sama.');
+        return { data: { kampanye: [] }, sha: undefined, baru: true };
+    }
+    try { return { data: await dekripsi(ada.berkas, password), sha: ada.sha }; }
+    catch (e) { throw new Error(e.message === 'PASSWORD_SALAH' ? 'Password salah. Gunakan password pemilik yang sama seperti sebelumnya.' : e.message); }
+}
+
+async function simpanKampanyeEnc(data, password, sha, lewatGithub) {
+    const berkas = JSON.stringify(await enkripsi(data, password)) + '\n';
+    if (lewatGithub) {
+        // pesan commit sengaja umum: riwayat commit repo publik tidak boleh membocorkan isi kampanye
+        await gh(CFG.dataDir + KAMPANYE_FILE, { method: 'PUT', body: JSON.stringify({
+            message: 'Perbarui data terenkripsi pemilik', content: b64encode(berkas), branch: CFG.branch, ...(sha ? { sha } : {}),
+        }) });
+    } else download(KAMPANYE_FILE, berkas);
+}
+
+async function simpanKampanye(lewatGithub) {
+    const status = $('saveStatus');
+    const nama = clean($('kNama').value), mulai = $('kMulai').value, selesai = $('kSelesai').value, pw = $('kPass').value;
+    if (!merekNama()) { alert('Isi merek / supplier dulu.'); $('merek').focus(); return; }
+    if (!nama) { alert('Isi nama kampanye.'); $('kNama').focus(); return; }
+    if (!mulai || !selesai || selesai < mulai) { alert('Isi periode kampanye (tanggal selesai tidak boleh sebelum tanggal mulai).'); return; }
+    if ($('kJenis').value === 'rata' && !parsePersen($('kRata').value)) { alert('Isi persen diskon untuk semua barang.'); $('kRata').focus(); return; }
+    if (!itemsFile().length) { alert('Belum ada barang kampanye yang terbaca.'); return; }
+    if (!pw) { alert('Isi password pemilik.'); $('kPass').focus(); return; }
+    if (lewatGithub && !$('ghToken').value.trim()) { alert('Masukkan token GitHub dulu.'); return; }
+    try {
+        status.innerHTML = '<span class="text-violet-700">Membuka data kampanye (mendekripsi)…</span>';
+        const { data, sha } = await bukaKampanye(pw, true);
+        const lama = data.kampanye.findIndex(k => k.nama.toLowerCase() === nama.toLowerCase() && k.merek === merekNama());
+        if (lama >= 0 && !confirm(`Kampanye "${nama}" (${merekNama()}) sudah ada. Timpa?`)) { status.textContent = 'Dibatalkan.'; return; }
+        const k = {
+            id: lama >= 0 ? data.kampanye[lama].id : Date.now().toString(36), nama, merek: merekNama(), mulai, selesai,
+            catatan: clean($('kCatatan').value), jenis: $('kJenis').value,
+            items: itemsFile().map(i => ({ kode: i.kode, nama: i.nama, ...(i.diskon ? { diskon: i.diskon } : { harga: i.harga }) })),
+        };
+        if (lama >= 0) data.kampanye[lama] = k; else data.kampanye.push(k);
+        status.innerHTML = '<span class="text-violet-700">Mengenkripsi & menyimpan…</span>';
+        await simpanKampanyeEnc(data, pw, sha, lewatGithub);
+        status.innerHTML = `<div class="p-3 rounded-xl bg-violet-50 text-violet-900 border border-violet-200">🔒 Kampanye "${esc(nama)}" (${fmt(k.items.length)} barang, ${formatTanggal(mulai, true)} – ${formatTanggal(selesai, true)}) ${lewatGithub ? 'tersimpan terenkripsi. Buka <b>Mode pemilik</b> di halaman cek harga untuk melihatnya.' : 'terunduh sebagai <code>kampanye.enc.json</code>. Upload ke folder <code>data/</code> di GitHub (timpa file lama).'}</div>`;
+    } catch (err) {
+        console.error(err);
+        status.innerHTML = `<div class="p-3 rounded-xl bg-red-50 text-red-800 border border-red-200">Gagal: ${esc(err.message)}</div>`;
+    }
+}
+
+async function lihatKampanye() {
+    const pw = $('kPass').value; if (!pw) { alert('Isi password pemilik dulu.'); $('kPass').focus(); return; }
+    const box = $('kDaftar'); box.innerHTML = '<span class="text-slate-400 text-xs">Mendekripsi…</span>';
+    try {
+        const { data, sha } = await bukaKampanye(pw, false);
+        const today = hariIni(), lewatGithub = !!$('ghToken').value.trim();
+        const render = () => {
+            box.innerHTML = !data.kampanye.length ? '<span class="text-xs text-slate-500">Belum ada kampanye.</span>' : `
+            <table class="w-full text-xs"><thead><tr class="text-left text-slate-500"><th class="py-1">Kampanye</th><th>Merek</th><th>Periode</th><th class="text-right">Barang</th><th></th></tr></thead><tbody>
+            ${data.kampanye.map((k, i) => `<tr class="border-t border-violet-100 dark:border-violet-500/20">
+                <td class="py-1.5 font-semibold">${esc(k.nama)}</td><td>${esc(k.merek)}</td>
+                <td>${formatTanggal(k.mulai, true)} – ${formatTanggal(k.selesai, true)}
+                    <span class="ml-1 ${k.selesai < today ? 'text-slate-400' : k.mulai > today ? 'text-blue-600' : 'text-green-700'}">${k.selesai < today ? 'selesai' : k.mulai > today ? 'akan datang' : 'aktif'}</span></td>
+                <td class="text-right">${fmt(k.items.length)}</td>
+                <td class="text-right"><button type="button" data-hapus="${i}" class="text-rose-700 hover:underline">Hapus</button></td></tr>`).join('')}
+            </tbody></table>`;
+            box.querySelectorAll('[data-hapus]').forEach(b => b.onclick = async () => {
+                const k = data.kampanye[+b.dataset.hapus];
+                if (!confirm(`Hapus kampanye "${k.nama}"?${lewatGithub ? '' : ' (tanpa token: file baru akan diunduh untuk diupload manual)'}`)) return;
+                data.kampanye.splice(+b.dataset.hapus, 1);
+                try { await simpanKampanyeEnc(data, pw, state.kampanyeSha, lewatGithub); if (lewatGithub) state.kampanyeSha = (await gh(CFG.dataDir + KAMPANYE_FILE))?.sha; render(); }
+                catch (err) { alert('Gagal menyimpan: ' + err.message); }
+            });
+        };
+        state.kampanyeSha = sha;
+        render();
+    } catch (err) {
+        box.innerHTML = `<span class="text-xs text-red-700">${esc(err.message)}</span>`;
+    }
+}
+
 async function saveToGithub() {
+    if (isKampanye()) return simpanKampanye(true);
     if (!validateBeforeSave()) return;
     if (!$('ghToken').value.trim()) { alert('Masukkan token GitHub dulu.'); return; }
     try { $('rememberToken').checked ? localStorage.setItem('ghToken', $('ghToken').value.trim()) : localStorage.removeItem('ghToken'); } catch (e) {}
@@ -1029,7 +1241,7 @@ $('fileInput').addEventListener('change', async e => {
 });
 
 for (const [id, k] of MAP_SEL) {
-    $(id).addEventListener('change', () => { const t = state.tables[state.active]; t.map[k] = +$(id).value; buildItems(t); isiTanggalOtomatis(); renderAll(); });
+    $(id).addEventListener('change', () => { const t = state.tables[state.active]; t.map[k] = +$(id).value; if (t.mapAsli) t.mapAsli[k] = t.map[k]; buildItems(t); isiTanggalOtomatis(); renderAll(); });
 }
 $('includeTable').addEventListener('change', () => { state.tables[state.active].include = $('includeTable').checked; renderAll(); });
 $('filterPreview').addEventListener('input', renderPreview);
@@ -1037,14 +1249,23 @@ $('onlySuspect').addEventListener('change', renderPreview);
 $('onlyStatus').addEventListener('change', renderPreview);
 ['merek', 'tanggal', 'replaceOld'].forEach(id => $(id).addEventListener('input', renderSave));
 $('replaceOld').addEventListener('change', renderSave);
+let modeSebelumnya = 'aktif';
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
-    state.modeManual = true; $('modeNote').textContent = ''; renderPreview(); renderSave();
+    state.modeManual = true; $('modeNote').textContent = '';
+    // kampanye membaca kolom harga secara berbeda (harga khusus / persen), jadi hitung ulang barang
+    const kini = document.querySelector('input[name=mode]:checked').value;
+    if ((kini === 'kampanye') !== (modeSebelumnya === 'kampanye')) bangunUlang(); else { renderPreview(); renderSave(); }
+    modeSebelumnya = kini;
 }));
+$('kJenis').addEventListener('input', () => { $('kJenis').dataset.manual = '1'; if (isKampanye()) bangunUlang(); });
+$('kRata').addEventListener('input', () => { if (isKampanye()) bangunUlang(); });
+$('kLihat').addEventListener('click', lihatKampanye);
 $('replaceOld').addEventListener('change', renderPreview);
 $('bawaHilang').addEventListener('change', () => { renderPreview(); renderSave(); });
 let bandingTimer;
 $('merek').addEventListener('input', () => { clearTimeout(bandingTimer); bandingTimer = setTimeout(bandingkan, 400); });
 $('btnDownload').addEventListener('click', () => {
+    if (isKampanye()) return simpanKampanye(false);
     if (!validateBeforeSave()) return;
     download(outFileName(), buildJson());
     let n = 1;
@@ -1058,6 +1279,7 @@ $('btnGithub').addEventListener('click', saveToGithub);
 
 // ---------- awal ----------
 $('tanggal').value = hariIni();
+$('kMulai').value = hariIni();
 $('tanggal').addEventListener('change', () => { state.tanggalManual = true; renderPreview(); });
 try { const tk = localStorage.getItem('ghToken'); if (tk) { $('ghToken').value = tk; $('rememberToken').checked = true; } } catch (e) {}
 fetch(CFG.dataDir + 'files.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(list => {
