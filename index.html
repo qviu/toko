@@ -888,7 +888,8 @@ function cetakDotMatrix() {
     const render = () => {
         const { pages, lpi } = susunHalamanDotMatrix(data, opsi);
         const k = KERTAS[opsi.kertas];
-        // margin samping: 0,35" biasa; mode jilid menambah margin dalam 0,75" yang bergantian kiri/kanan
+        // margin samping: 0,35" biasa; mode jilid: margin KIRI 0,75" di semua halaman
+        // (dot matrix / continuous form selalu satu sisi, jadi tidak bergantian)
         const mSisi = 0.35, mDalam = opsi.jilid ? 0.75 : 0.35;
         // ukuran huruf: 12 pt (80 kolom) / 7 pt (136 kolom, condensed), dikecilkan kalau tidak muat di lebar kertas
         // (lebar karakter Courier = 0,6 x ukuran huruf)
@@ -900,7 +901,7 @@ function cetakDotMatrix() {
         win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cetak dot matrix - TOKO.INFO</title>
 <style>
     @page { size: ${k.w} ${k.h}; margin: ${MARGIN_V_IN}in ${mSisi}in; }
-    ${opsi.jilid ? `@page :right { margin-left: ${mDalam}in; } @page :left { margin-right: ${mDalam}in; }` : ''}
+    ${opsi.jilid ? `@page { margin-left: ${mDalam}in; }` : ''}
     html, body { margin: 0; background: #fff; color: #000; }
     pre { font: ${fontPt}pt/${linePt}pt "Courier New", Courier, monospace; margin: 0; white-space: pre; }
     .page { break-after: page; page-break-after: always; }
@@ -918,7 +919,7 @@ function cetakDotMatrix() {
     <label>Lebar <select id="kolom">
         <option value="80" ${opsi.kolom === 80 ? 'selected' : ''}>80 kolom (normal)</option>
         <option value="136" ${opsi.kolom === 136 ? 'selected' : ''}>136 kolom (condensed)</option></select></label>
-    <label><input type="checkbox" id="jilid" ${opsi.jilid ? 'checked' : ''}> Bolak-balik + margin jilid</label>
+    <label><input type="checkbox" id="jilid" ${opsi.jilid ? 'checked' : ''}> Margin jilid kiri (untuk distapler)</label>
     <button class="primary" id="cetak">Cetak (${pages.length} hal.)</button>
     <button id="unduh">Unduh .txt</button>
     <small>Di jendela cetak: matikan <b>Headers and footers</b>, skala <b>100%</b>. Paling cepat: unduh .txt lalu cetak ke printer dengan driver <b>Generic / Text Only</b>.${opsi.jilid ? ' Margin jilid tidak berlaku untuk file .txt.' : ''}${fontPt < (opsi.kolom === 136 ? 7 : 12) ? ` Huruf dikecilkan ke ${String(fontPt).replace('.', ',')} pt supaya ${opsi.kolom} kolom muat di kertas ini.` : ''}</small>

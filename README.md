@@ -92,9 +92,11 @@ File disimpan sebagai `data/YYMMDD_merek.json` dan dicatat di `riwayat.json`. Da
 
 ## Cetak bolak-balik untuk dijilid/distapler
 
-Jendela **Cetak daftar** dan **Dot matrix** punya pilihan **"Bolak-balik + margin jilid"**. Kalau dicentang, margin dalamnya dibuat lebar dan bergantian sisi: kiri di halaman ganjil, kanan di halaman genap. Margin ini 25 mm untuk cetak biasa (A4) dan 0,75" untuk dot matrix. Setelah dicetak bolak-balik, semua margin lebar berkumpul di tepi yang distapler, seperti buku.
+Jendela **Cetak daftar** punya pilihan **"Bolak-balik + margin jilid"**. Kalau dicentang, margin dalamnya dibuat lebar (25 mm) dan bergantian sisi: kiri di halaman ganjil, kanan di halaman genap. Setelah dicetak bolak-balik, semua margin lebar berkumpul di tepi yang distapler, seperti buku.
 
-- Di jendela cetak browser, pilih **Two-sided / Cetak bolak-balik (flip on long edge)** dan matikan **Headers and footers**.
+Jendela **Dot matrix** punya pilihan **"Margin jilid kiri"**: margin kiri 0,75" di semua halaman. Dot matrix (termasuk continuous form) selalu dicetak satu sisi, jadi margin ini tidak bergantian.
+
+- Untuk cetak daftar bolak-balik, pilih **Two-sided / Cetak bolak-balik (flip on long edge)** di jendela cetak browser dan matikan **Headers and footers**.
 - Cetak biasa diberi nomor halaman di bawah tengah.
 - Pilihan ini diingat oleh browser.
 - Untuk dot matrix, ukuran huruf otomatis dikecilkan kalau 80/136 kolom tidak muat di lebar kertas (mis. A4). Margin jilid tidak berlaku untuk file `.txt`.
