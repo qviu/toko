@@ -27,3 +27,12 @@ Opsi "Ganti daftar lama merek yang sama" mengeluarkan file lama merek itu dari `
 - Semua proses berjalan di browser; file supplier tidak dikirim ke server mana pun (kecuali hasil JSON saat disimpan ke GitHub).
 - OCR foto paling akurat untuk foto lurus, terang, dan tajam. Kalau supplier punya versi Excel/PDF asli, pakai itu.
 - Format JSON: `[{"kode": "...", "nama": "...", "harga": 123000}]`, dengan nama file `YYMMDD_merek.json`.
+
+## Cetak ke printer dot matrix
+
+Di halaman cek harga, klik **Dot matrix** (di sebelah "Cetak daftar"):
+
+- Pilih kertas: continuous form 9,5" × 11", setengah (9,5" × 5,5"), atau A4. Pilih lebar 80 kolom (normal) atau 136 kolom (condensed). Pilihan ini diingat oleh browser.
+- **Cetak**: di jendela cetak, matikan *Headers and footers* dan pakai skala 100%. Ukuran kertas harus sama dengan setelan printer.
+- **Unduh .txt** (paling cepat & tajam): cetak file .txt itu ke printer yang memakai driver **Generic / Text Only**, sehingga printer memakai font bawaannya. Antarhalaman sudah diberi *form feed*.
+  Cara menambah driver di Windows: Settings → Printers → Add printer → *The printer that I want isn't listed* → Add a local printer → pilih port printer dot matrix (mis. USB001/LPT1) → Manufacturer **Generic** → **Generic / Text Only**.

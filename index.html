@@ -80,6 +80,10 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
                     Cetak daftar
                 </button>
+                <button type="button" id="btnPrintDot" title="Cetak untuk printer dot matrix (kertas continuous form)" class="inline-flex justify-center items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl ring-1 ring-slate-200 dark:ring-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/><path stroke-linecap="round" d="M8.5 17h.01M11 17h.01M13.5 17h.01M16 17h.01"/></svg>
+                    Dot matrix
+                </button>
                 <button type="submit" class="inline-flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg shadow-blue-600/25 transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
                     Cek harga
@@ -322,6 +326,7 @@ $('btnClear').addEventListener('click', () => {
     $('keyword').value = ''; lastGroups = []; lastHasilPencarian = []; tampilkanHasilPencarian(); $('keyword').focus();
 });
 $('btnPrint').addEventListener('click', cetakHasil);
+$('btnPrintDot').addEventListener('click', cetakDotMatrix);
 
 function cetakHasil() {
     const data = activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian;
@@ -363,6 +368,162 @@ function cetakHasil() {
         </style></head><body>${body}</body></html>`);
     win.document.close();
     win.print();
+}
+
+// ================= CETAK DOT MATRIX =================
+// Teks polos lebar tetap (80 / 136 kolom), dipotong per halaman sendiri supaya pas
+// dengan kertas continuous form, dan bisa diunduh sebagai .txt untuk driver "Generic / Text Only".
+const KERTAS = {
+    'cf11':  { label: 'Continuous form 9,5" × 11"', w: '9.5in', h: '11in', tinggiIn: 11 },
+    'cf55':  { label: 'Continuous form 9,5" × 5,5" (setengah)', w: '9.5in', h: '5.5in', tinggiIn: 5.5 },
+    'a4':    { label: 'A4', w: '210mm', h: '297mm', tinggiIn: 11.69 },
+};
+const MARGIN_V_IN = 0.3;
+
+function dmOpsi() {
+    let o = {};
+    try { o = JSON.parse(localStorage.getItem('dotMatrixOpsi') || '{}'); } catch (e) {}
+    return { kertas: KERTAS[o.kertas] ? o.kertas : 'cf11', kolom: o.kolom === 136 ? 136 : 80 };
+}
+function dmSimpanOpsi(o) { try { localStorage.setItem('dotMatrixOpsi', JSON.stringify(o)); } catch (e) {} }
+
+function ascii(s) {
+    return String(s ?? '').normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^\x20-\x7e]/g, '?');
+}
+/** Bungkus teks ke beberapa baris selebar w (memotong kata yang kepanjangan). */
+function bungkus(teks, w) {
+    const kata = ascii(teks).split(/\s+/).filter(Boolean);
+    const baris = []; let cur = '';
+    for (let k of kata) {
+        while (k.length > w) { if (cur) { baris.push(cur); cur = ''; } baris.push(k.slice(0, w)); k = k.slice(w); }
+        if (!k) continue;
+        if (!cur) cur = k;
+        else if (cur.length + 1 + k.length <= w) cur += ' ' + k;
+        else { baris.push(cur); cur = k; }
+    }
+    if (cur || !baris.length) baris.push(cur);
+    return baris;
+}
+
+/** Hasilkan array halaman; tiap halaman = array baris teks. */
+function susunHalamanDotMatrix(data, opsi) {
+    const W = opsi.kolom;
+    const lpi = W === 136 ? 8 : 6;
+    const L = Math.floor((KERTAS[opsi.kertas].tinggiIn - 2 * MARGIN_V_IN) * lpi) - 1;
+    const wNo = 4, wKode = 20, wHarga = W === 136 ? 15 : 13;
+    const wNama = W - wNo - wKode - wHarga - 3;
+    const pad = (s, n) => s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length);
+    const padL = (s, n) => s.length >= n ? s.slice(-n) : ' '.repeat(n - s.length) + s;
+    const garis = ch => ch.repeat(W);
+    const kepalaKolom = pad('No', wNo) + ' ' + pad('Kode Barang', wKode) + ' ' + pad('Nama Barang', wNama) + ' ' + padL('Harga', wHarga);
+
+    const urut = [...data].sort((a, b) => a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
+    const grup = [];
+    for (const b of urut) {
+        const key = b.merek + '|' + b.berlaku;
+        let g = grup[grup.length - 1];
+        if (!g || g.key !== key) grup.push(g = { key, merek: b.merek, berlaku: b.berlaku, list: [] });
+        g.list.push(b);
+    }
+
+    const pages = [];
+    let cur = null;
+    const sisa = () => L - cur.length;
+    const halamanBaru = () => { cur = ['', '']; pages.push(cur); };   // baris 0 = kepala halaman (diisi di akhir)
+    const kepalaGrup = (g, lanjut) => {
+        const judul = ascii(`DAFTAR HARGA ${g.merek}${lanjut ? ' (lanjutan)' : ''}`);
+        const tgl = ascii(`Berlaku: ${g.berlaku}`);
+        cur.push(judul + ' '.repeat(Math.max(1, W - judul.length - tgl.length)) + tgl);
+        cur.push(garis('='));
+        cur.push(kepalaKolom);
+        cur.push(garis('-'));
+    };
+
+    for (const g of grup) {
+        if (!cur || sisa() < 7) halamanBaru();
+        else cur.push('');
+        kepalaGrup(g, false);
+        g.list.forEach((b, i) => {
+            const kode = bungkus(b.kode, wKode), nama = bungkus(b.nama, wNama);
+            const n = Math.max(kode.length, nama.length);
+            if (sisa() < n + 1) { cur.push(garis('-')); halamanBaru(); kepalaGrup(g, true); }
+            for (let j = 0; j < n; j++) {
+                cur.push(
+                    (j === 0 ? padL(String(i + 1), wNo - 1) + ' ' : ' '.repeat(wNo)) + ' ' +
+                    pad(kode[j] || '', wKode) + ' ' + pad(nama[j] || '', wNama) + ' ' +
+                    (j === 0 ? padL(rupiah(b.harga), wHarga) : ' '.repeat(wHarga))
+                );
+            }
+        });
+        cur.push(garis('-'));
+        const total = ascii(`${g.list.length} barang`);
+        cur.push(' '.repeat(W - total.length) + total);
+    }
+
+    const tglCetak = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    pages.forEach((pg, i) => {
+        const kiri = `TOKO.INFO  -  dicetak ${tglCetak}`, kanan = `Hal ${i + 1}/${pages.length}`;
+        pg[0] = kiri + ' '.repeat(Math.max(1, W - kiri.length - kanan.length)) + kanan;
+    });
+    return { pages, lpi };
+}
+
+function cetakDotMatrix() {
+    const data = activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian;
+    if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
+
+    const win = window.open('', '', 'width=980,height=760');
+    if (!win) { toast('Izinkan pop-up untuk mencetak'); return; }
+    let opsi = dmOpsi();
+
+    const render = () => {
+        const { pages, lpi } = susunHalamanDotMatrix(data, opsi);
+        const k = KERTAS[opsi.kertas];
+        const fontPt = opsi.kolom === 136 ? 7 : 12;     // 136 kolom = mode condensed (17 cpi)
+        const linePt = 72 / lpi;
+        const escH = t => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        win.document.open();
+        win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cetak dot matrix - TOKO.INFO</title>
+<style>
+    @page { size: ${k.w} ${k.h}; margin: ${MARGIN_V_IN}in 0.35in; }
+    html, body { margin: 0; background: #fff; color: #000; }
+    pre { font: ${fontPt}pt/${linePt}pt "Courier New", Courier, monospace; margin: 0; white-space: pre; }
+    .page { break-after: page; page-break-after: always; }
+    .page:last-child { break-after: auto; page-break-after: auto; }
+    .bar { font: 14px system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 16px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; position: sticky; top: 0; }
+    .bar select, .bar button { font: inherit; padding: 6px 10px; border-radius: 8px; border: 1px solid #94a3b8; background: #fff; }
+    .bar button.primary { background: #2563eb; color: #fff; border-color: #2563eb; font-weight: 600; }
+    .bar small { color: #475569; flex-basis: 100%; }
+    .sheet { padding: 16px; }
+    @media screen { .page { border: 1px dashed #cbd5e1; padding: 12px; margin-bottom: 16px; width: max-content; } }
+    @media print { .bar { display: none; } .sheet { padding: 0; } }
+</style></head><body>
+<div class="bar">
+    <label>Kertas <select id="kertas">${Object.entries(KERTAS).map(([v, x]) => `<option value="${v}" ${v === opsi.kertas ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
+    <label>Lebar <select id="kolom">
+        <option value="80" ${opsi.kolom === 80 ? 'selected' : ''}>80 kolom (normal)</option>
+        <option value="136" ${opsi.kolom === 136 ? 'selected' : ''}>136 kolom (condensed)</option></select></label>
+    <button class="primary" id="cetak">Cetak (${pages.length} hal.)</button>
+    <button id="unduh">Unduh .txt</button>
+    <small>Di jendela cetak: matikan <b>Headers and footers</b>, skala <b>100%</b>. Paling cepat: unduh .txt lalu cetak ke printer dengan driver <b>Generic / Text Only</b>.</small>
+</div>
+<div class="sheet">${pages.map(pg => `<pre class="page">${escH(pg.join('\n'))}</pre>`).join('')}</div>
+</body></html>`);
+        win.document.close();
+        const d = win.document;
+        d.getElementById('kertas').onchange = e => { opsi.kertas = e.target.value; dmSimpanOpsi(opsi); render(); };
+        d.getElementById('kolom').onchange = e => { opsi.kolom = +e.target.value; dmSimpanOpsi(opsi); render(); };
+        d.getElementById('cetak').onclick = () => win.print();
+        d.getElementById('unduh').onclick = () => {
+            // CRLF + form feed antar halaman: dikenali langsung oleh printer dot matrix
+            const txt = pages.map(pg => pg.join('\r\n')).join('\r\n\f') + '\r\n\f';
+            const a = d.createElement('a');
+            a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' }));
+            a.download = `daftar-harga-${new Date().toISOString().slice(0, 10)}.txt`;
+            d.body.appendChild(a); a.click(); a.remove();
+        };
+    };
+    render();
 }
 
 // muat katalog di latar belakang supaya pencarian terasa instan
