@@ -539,10 +539,10 @@ function cetakHasil() {
 
     const win = window.open('', '', 'width=900,height=700');
     if (!win) { toast('Izinkan pop-up untuk mencetak'); return; }
-    let jilid = true;
-    try { jilid = localStorage.getItem('cetakJilid') !== '0'; } catch (e) {}
+    let jilid = true, kertas = 'a4';
+    try { jilid = localStorage.getItem('cetakJilid') !== '0'; kertas = localStorage.getItem('cetakKertas') === 'f4' ? 'f4' : 'a4'; } catch (e) {}
     win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>TOKO.INFO - Daftar Harga</title>
-        <style id="halaman">${aturanHalaman(jilid)}</style>
+        <style id="halaman">${aturanHalaman(jilid, kertas)}</style>
         <style>
             body { font-family: Arial, sans-serif; padding: 20px; color: #000; background: #fff; }
             .bar { font: 14px system-ui, sans-serif; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 10px 14px; margin: -20px -20px 16px; background: #f1f5f9; border-bottom: 1px solid #cbd5e1; position: sticky; top: 0; }
@@ -558,16 +558,20 @@ function cetakHasil() {
             tr { page-break-inside: avoid; }
         </style></head><body>
         <div class="bar">
+            <label>Kertas <select id="kertas"><option value="a4" ${kertas === 'a4' ? 'selected' : ''}>A4 (210 × 297 mm)</option><option value="f4" ${kertas === 'f4' ? 'selected' : ''}>F4 (215 × 330 mm)</option></select></label>
             <label><input type="checkbox" id="jilid" ${jilid ? 'checked' : ''}> Bolak-balik + margin jilid (untuk distapler seperti buku)</label>
             <button id="cetak">Cetak</button>
             <small>Margin jilid 25 mm bergantian: kiri di halaman ganjil, kanan di halaman genap. Di jendela cetak pilih <b>Two-sided / Bolak-balik (flip on long edge)</b> dan matikan <b>Headers and footers</b>.</small>
         </div>${body}</body></html>`);
     win.document.close();
     const d = win.document;
-    d.getElementById('jilid').onchange = e => {
-        try { localStorage.setItem('cetakJilid', e.target.checked ? '1' : '0'); } catch (err) {}
-        d.getElementById('halaman').textContent = aturanHalaman(e.target.checked);
+    const terapkan = () => {
+        jilid = d.getElementById('jilid').checked; kertas = d.getElementById('kertas').value;
+        try { localStorage.setItem('cetakJilid', jilid ? '1' : '0'); localStorage.setItem('cetakKertas', kertas); } catch (err) {}
+        d.getElementById('halaman').textContent = aturanHalaman(jilid, kertas);
     };
+    d.getElementById('jilid').onchange = terapkan;
+    d.getElementById('kertas').onchange = terapkan;
     d.getElementById('cetak').onclick = () => win.print();
     win.print();
 }
@@ -577,9 +581,9 @@ function cetakHasil() {
  * dan kanan untuk halaman genap (belakang), sehingga setelah dicetak bolak-balik semua margin lebar ada
  * di tepi yang distapler. Nomor halaman di bawah tengah.
  */
-function aturanHalaman(jilid) {
+function aturanHalaman(jilid, kertas) {
     return `
-        @page { size: A4; margin: 14mm 12mm 16mm 12mm; @bottom-center { content: counter(page); font: 10px Arial, sans-serif; } }
+        @page { size: ${kertas === 'f4' ? '215mm 330mm' : 'A4'}; margin: 14mm 12mm 16mm 12mm; @bottom-center { content: counter(page); font: 10px Arial, sans-serif; } }
         ${jilid ? '@page :right { margin-left: 25mm; } @page :left { margin-right: 25mm; }' : '@page { margin-left: 15mm; margin-right: 15mm; }'}`;
 }
 
@@ -771,7 +775,8 @@ $('riwayat').addEventListener('click', e => { if (e.target === $('riwayat')) $('
 const KERTAS = {
     'cf11':  { label: 'Continuous form 9,5" × 11"', w: '9.5in', h: '11in', tinggiIn: 11, lebarIn: 9.5 },
     'cf55':  { label: 'Continuous form 9,5" × 5,5" (setengah)', w: '9.5in', h: '5.5in', tinggiIn: 5.5, lebarIn: 9.5 },
-    'a4':    { label: 'A4', w: '210mm', h: '297mm', tinggiIn: 11.69, lebarIn: 8.27 },
+    'a4':    { label: 'A4 (210 × 297 mm)', w: '210mm', h: '297mm', tinggiIn: 11.69, lebarIn: 8.27, lembaran: true },
+    'f4':    { label: 'F4 (215 × 330 mm)', w: '215mm', h: '330mm', tinggiIn: 12.99, lebarIn: 8.46, lembaran: true },
 };
 const MARGIN_V_IN = 0.3;
 
@@ -888,8 +893,9 @@ function cetakDotMatrix() {
     const render = () => {
         const { pages, lpi } = susunHalamanDotMatrix(data, opsi);
         const k = KERTAS[opsi.kertas];
-        // margin samping: 0,35" biasa; mode jilid: margin KIRI 0,75" di semua halaman
-        // (dot matrix / continuous form selalu satu sisi, jadi tidak bergantian)
+        // margin samping: 0,35" biasa; mode jilid: margin dalam 0,75".
+        // Kertas lembaran (A4/F4) bisa dicetak bolak-balik -> margin dalam bergantian kiri/kanan;
+        // continuous form selalu satu sisi -> margin kiri di semua halaman.
         const mSisi = 0.35, mDalam = opsi.jilid ? 0.75 : 0.35;
         // ukuran huruf: 12 pt (80 kolom) / 7 pt (136 kolom, condensed), dikecilkan kalau tidak muat di lebar kertas
         // (lebar karakter Courier = 0,6 x ukuran huruf)
@@ -901,7 +907,7 @@ function cetakDotMatrix() {
         win.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Cetak dot matrix - TOKO.INFO</title>
 <style>
     @page { size: ${k.w} ${k.h}; margin: ${MARGIN_V_IN}in ${mSisi}in; }
-    ${opsi.jilid ? `@page { margin-left: ${mDalam}in; }` : ''}
+    ${!opsi.jilid ? '' : k.lembaran ? `@page :right { margin-left: ${mDalam}in; } @page :left { margin-right: ${mDalam}in; }` : `@page { margin-left: ${mDalam}in; }`}
     html, body { margin: 0; background: #fff; color: #000; }
     pre { font: ${fontPt}pt/${linePt}pt "Courier New", Courier, monospace; margin: 0; white-space: pre; }
     .page { break-after: page; page-break-after: always; }
@@ -919,10 +925,10 @@ function cetakDotMatrix() {
     <label>Lebar <select id="kolom">
         <option value="80" ${opsi.kolom === 80 ? 'selected' : ''}>80 kolom (normal)</option>
         <option value="136" ${opsi.kolom === 136 ? 'selected' : ''}>136 kolom (condensed)</option></select></label>
-    <label><input type="checkbox" id="jilid" ${opsi.jilid ? 'checked' : ''}> Margin jilid kiri (untuk distapler)</label>
+    <label><input type="checkbox" id="jilid" ${opsi.jilid ? 'checked' : ''}> ${k.lembaran ? 'Bolak-balik + margin jilid' : 'Margin jilid kiri (untuk distapler)'}</label>
     <button class="primary" id="cetak">Cetak (${pages.length} hal.)</button>
     <button id="unduh">Unduh .txt</button>
-    <small>Di jendela cetak: matikan <b>Headers and footers</b>, skala <b>100%</b>. Paling cepat: unduh .txt lalu cetak ke printer dengan driver <b>Generic / Text Only</b>.${opsi.jilid ? ' Margin jilid tidak berlaku untuk file .txt.' : ''}${fontPt < (opsi.kolom === 136 ? 7 : 12) ? ` Huruf dikecilkan ke ${String(fontPt).replace('.', ',')} pt supaya ${opsi.kolom} kolom muat di kertas ini.` : ''}</small>
+    <small>Di jendela cetak: matikan <b>Headers and footers</b>, skala <b>100%</b>.${opsi.jilid && k.lembaran ? ' Untuk bolak-balik: cetak halaman ganjil dulu, balik tumpukan kertas, lalu cetak halaman genap (atau pilih <b>Two-sided</b> bila printer mendukung).' : ''} Paling cepat: unduh .txt lalu cetak ke printer dengan driver <b>Generic / Text Only</b>.${opsi.jilid ? ' Margin jilid tidak berlaku untuk file .txt.' : ''}${fontPt < (opsi.kolom === 136 ? 7 : 12) ? ` Huruf dikecilkan ke ${String(fontPt).replace('.', ',')} pt supaya ${opsi.kolom} kolom muat di kertas ini.` : ''}</small>
 </div>
 <div class="sheet">${pages.map(pg => `<pre class="page">${escH(pg.join('\n'))}</pre>`).join('')}</div>
 </body></html>`);

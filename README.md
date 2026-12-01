@@ -94,7 +94,11 @@ File disimpan sebagai `data/YYMMDD_merek.json` dan dicatat di `riwayat.json`. Da
 
 Jendela **Cetak daftar** punya pilihan **"Bolak-balik + margin jilid"**. Kalau dicentang, margin dalamnya dibuat lebar (25 mm) dan bergantian sisi: kiri di halaman ganjil, kanan di halaman genap. Setelah dicetak bolak-balik, semua margin lebar berkumpul di tepi yang distapler, seperti buku.
 
-Jendela **Dot matrix** punya pilihan **"Margin jilid kiri"**: margin kiri 0,75" di semua halaman. Dot matrix (termasuk continuous form) selalu dicetak satu sisi, jadi margin ini tidak bergantian.
+Jendela **Dot matrix** juga punya pilihan margin jilid 0,75":
+- **Kertas lembaran (A4, F4):** "Bolak-balik + margin jilid", bergantian kiri/kanan seperti di atas. Kalau printer tidak bisa bolak-balik otomatis, cetak halaman ganjil dulu, balik tumpukan kertas, lalu cetak halaman genap.
+- **Continuous form:** "Margin jilid kiri" di semua halaman, karena selalu dicetak satu sisi.
+
+Kertas **F4 (215 × 330 mm)** tersedia di Cetak daftar maupun Dot matrix.
 
 - Untuk cetak daftar bolak-balik, pilih **Two-sided / Cetak bolak-balik (flip on long edge)** di jendela cetak browser dan matikan **Headers and footers**.
 - Cetak biasa diberi nomor halaman di bawah tengah.
