@@ -119,3 +119,12 @@ Satu daftar kampanye boleh berisi beberapa merek. Kolom **Merek**, **Kode Suppli
 
 **Keamanan:** repo dan situs ini publik, jadi data kampanye disimpan di `data/kampanye.enc.json` dalam keadaan **terenkripsi** (AES-256-GCM, kunci dari password lewat PBKDF2-SHA256 600.000 iterasi). Enkripsi dan dekripsi terjadi di browser, dan password tidak pernah dikirim ke mana pun. Tanpa password, isi file hanya berupa data acak. Pesan commit juga sengaja umum ("Perbarui data terenkripsi pemilik"). **Password tidak bisa dipulihkan kalau lupa**, dan semua kampanye memakai satu password yang sama. "Ingat di perangkat ini" menyimpan password di browser tersebut, jadi pakai hanya di perangkat pribadi.
 
+## Harga beli (khusus pemilik, terenkripsi)
+
+Harga beli/tebus toko bisa disimpan dan **hanya terlihat di mode pemilik**, dengan enkripsi dan password yang sama seperti kampanye (`data/kampanye.enc.json`).
+
+- **Menyimpan:** di `impor.html`, pilih file berisi kode + harga beli, isi merek (harus sama dengan merek di katalog) dan tanggal. Di langkah 4 pilih **🔒 Harga beli (rahasia)**, isi supplier (opsional) dan password pemilik, lalu simpan. Pratinjau menampilkan harga jual katalog di sebelahnya.
+- **Melihat:** buka mode pemilik di halaman cek harga. Kartu barang menampilkan harga beli, untung/rugi terhadap harga jual (Rp dan % dari harga beli), supplier, dan tanggalnya. Tidak tampil di publik dan tidak ikut dicetak.
+- Kalau ada beberapa supplier, masing-masing ditampilkan, dimulai dari yang termurah. Daftar harga beli bisa dilihat dan dihapus lewat tombol "Lihat harga beli tersimpan".
+- **Jangan** mengunggah file harga beli yang belum terenkripsi ke repo.
+
