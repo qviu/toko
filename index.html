@@ -508,9 +508,10 @@ $('btnClear').addEventListener('click', () => {
 $('btnPrint').addEventListener('click', cetakHasil);
 $('btnPrintDot').addEventListener('click', cetakDotMatrix);
 
-function cetakHasil() {
+function cetakHasil(daftar) {
     // barang yang hanya ada di kampanye (mode pemilik) tidak ikut dicetak untuk pelanggan
-    const data = (activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian).filter(b => !b._kampanyeSaja);
+    const sumber = Array.isArray(daftar) ? daftar : (activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian);
+    const data = sumber.filter(b => !b._kampanyeSaja);
     if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
 
     const dataDisortir = [...data].sort((a, b) => a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
@@ -881,9 +882,10 @@ function susunHalamanDotMatrix(data, opsi) {
     return { pages, lpi };
 }
 
-function cetakDotMatrix() {
+function cetakDotMatrix(daftar) {
     // barang yang hanya ada di kampanye (mode pemilik) tidak ikut dicetak untuk pelanggan
-    const data = (activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian).filter(b => !b._kampanyeSaja);
+    const sumber = Array.isArray(daftar) ? daftar : (activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian);
+    const data = sumber.filter(b => !b._kampanyeSaja);
     if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
 
     const win = window.open('', '', 'width=980,height=760');
@@ -1048,6 +1050,24 @@ function hargaBeliHTML(b) {
     }).join('');
 }
 
+/** Mode pemilik: cetak HET seluruh barang satu merek. */
+async function isiPilihanCetakMerek() {
+    const data = await getDataBarang();
+    const hitung = {};
+    for (const b of data) hitung[b.merek] = (hitung[b.merek] || 0) + 1;
+    const sel = $('cetakMerek'); if (!sel) return;
+    sel.innerHTML = Object.keys(hitung).sort().map(m => `<option value="${esc(m)}">${esc(m)} (${rupiah(hitung[m])} barang)</option>`).join('');
+    const ambil = async () => {
+        const merek = sel.value, semua = await getDataBarang();
+        const daftar = semua.filter(b => b.merek === merek);
+        // perkiraan: ±32 baris per halaman A4 (cetak daftar)
+        if (daftar.length > 2000 && !confirm(`${merek} berisi ${rupiah(daftar.length)} barang (±${rupiah(Math.ceil(daftar.length / 32))} halaman A4). Menyiapkan cetakan bisa memakan waktu. Lanjutkan?`)) return null;
+        return daftar;
+    };
+    $('cetakMerekBiasa').onclick = async () => { const d = await ambil(); if (d) { $('pemilikDlg').close(); cetakHasil(d); } };
+    $('cetakMerekDot').onclick = async () => { const d = await ambil(); if (d) { $('pemilikDlg').close(); cetakDotMatrix(d); } };
+}
+
 function renderPemilikIsi() {
     const today = hariIni();
     const relevan = pemilik.kampanye.filter(k => k.selesai >= today).sort((a, b) => a.mulai.localeCompare(b.mulai));
@@ -1064,6 +1084,15 @@ function renderPemilikIsi() {
                     <button type="button" data-lihat="${esc(k.id)}" class="shrink-0 text-xs font-semibold text-violet-700 dark:text-violet-300 hover:underline">Lihat ${rupiah(k.items.length)} barang</button>
                 </div>
             </div>`).join('')}</div>
+        <div class="mt-4 rounded-xl ring-1 ring-slate-200 dark:ring-slate-700 p-3">
+            <div class="font-semibold text-sm mb-2">Cetak HET seluruh barang satu merek</div>
+            <div class="flex flex-wrap gap-2 items-center">
+                <select id="cetakMerek" class="flex-1 min-w-[10rem] p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"><option>Memuat merek…</option></select>
+                <button type="button" id="cetakMerekBiasa" class="px-3 py-2 text-xs font-semibold rounded-lg ring-1 ring-slate-300 dark:ring-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800">Cetak daftar</button>
+                <button type="button" id="cetakMerekDot" class="px-3 py-2 text-xs font-semibold rounded-lg ring-1 ring-slate-300 dark:ring-slate-600 hover:bg-slate-50 dark:hover:bg-slate-800">Dot matrix</button>
+            </div>
+            <div class="mt-1.5 text-[11px] text-slate-500 dark:text-slate-400">Hanya HET dari katalog (tanpa harga beli/kampanye), urut kode. Kertas & margin jilid dipilih di jendela cetak.</div>
+        </div>
         <button type="button" id="pemilikKunci" class="mt-4 w-full px-4 py-2 text-sm font-semibold rounded-xl ring-1 ring-slate-200 dark:ring-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800">Kunci (keluar dari mode pemilik)</button>`;
     $('pemilikIsi').querySelectorAll('[data-lihat]').forEach(btn => btn.onclick = () => {
         const k = pemilik.kampanye.find(x => x.id === btn.dataset.lihat);
@@ -1072,6 +1101,7 @@ function renderPemilikIsi() {
         $('searchForm').requestSubmit();
     });
     $('pemilikKunci').onclick = kunciPemilik;
+    isiPilihanCetakMerek();
 }
 
 function bukaDialogPemilik() {

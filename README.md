@@ -132,6 +132,8 @@ Satu daftar kampanye boleh berisi beberapa merek. Kolom **Merek**, **Kode Suppli
 
 **Harus lewat https://.** Browser hanya mengizinkan enkripsi di halaman https://. Kalau halaman dibuka lewat `http://`, muncul peringatan dan tautan ke versi https. Supaya selalu otomatis, aktifkan **Enforce HTTPS** di GitHub: repo → Settings → Pages.
 
+**Cetak HET satu merek:** di dialog mode pemilik, pilih merek lalu klik **Cetak daftar** atau **Dot matrix** untuk mencetak HET seluruh barang merek itu, urut kode. Isinya hanya HET katalog, tanpa harga beli dan kampanye. Pilihan kertas (A4/F4/continuous form) dan margin jilid tersedia seperti biasa. Untuk merek besar, jumlah halamannya ditampilkan dulu sebelum dicetak.
+
 **Keamanan:** repo dan situs ini publik, jadi data kampanye disimpan di `data/kampanye.enc.json` dalam keadaan **terenkripsi** (AES-256-GCM, kunci dari password lewat PBKDF2-SHA256 600.000 iterasi). Enkripsi dan dekripsi terjadi di browser, dan password tidak pernah dikirim ke mana pun. Tanpa password, isi file hanya berupa data acak. Pesan commit juga sengaja umum ("Perbarui data terenkripsi pemilik"). **Password tidak bisa dipulihkan kalau lupa**, dan semua kampanye memakai satu password yang sama. "Ingat di perangkat ini" menyimpan password di browser tersebut, jadi pakai hanya di perangkat pribadi.
 
 ## Harga beli (khusus pemilik, terenkripsi)
