@@ -113,7 +113,7 @@ async function getDataBarang() {
     let dataBarang = [];
 
     try {
-        const resFiles = await fetch(folderPath + 'files.json');
+        const resFiles = await fetch(folderPath + 'files.json', { cache: 'no-cache' });
         if (!resFiles.ok) throw new Error('Gagal memuat daftar files.json');
         const fileNames = await resFiles.json();
 
@@ -128,7 +128,7 @@ async function getDataBarang() {
                 if (Array.isArray(data)) {
                     const standardizedData = data.map(item => {
                         const kode = item.kode || item.Kode || item.KODE || '-';
-                        const nama = item.nama || item.Nama || item.NAMA || '-';
+                        const nama = item.nama || item.Nama || item.NAMA || item.deskripsi || item.Deskripsi || item.description || '-';
                         
                         let hargaMentah = item.harga || item.Harga || item.HARGA || 0;
                         if (typeof hargaMentah === 'string') {
@@ -150,6 +150,10 @@ async function getDataBarang() {
 
     cachedDataBarang = dataBarang;
     return dataBarang;
+}
+
+function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
 function normalizeText(text) {
@@ -219,14 +223,14 @@ function tampilkanHasilPencarian(hasilPencarian) {
 
         card.innerHTML = `
             <div>
-                <div class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-1">${barang.kode}</div>
-                <div class="text-base font-semibold text-slate-800 leading-snug mb-3">${barang.nama}</div>
+                <div class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-1">${esc(barang.kode)}</div>
+                <div class="text-base font-semibold text-slate-800 leading-snug mb-3">${esc(barang.nama)}</div>
             </div>
             <div class="mt-4 pt-3 border-t border-slate-100">
                 <div class="text-xl font-bold text-slate-900">${new Intl.NumberFormat('id-ID').format(barang.harga)}</div>
                 <div class="text-[11px] text-slate-400 mt-1 italic">Mulai Berlaku: ${barang.berlaku}</div>
                 <div class="mt-2.5">
-                    <span class="inline-block bg-blue-50 text-blue-600 text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wide uppercase">${barang.merek}</span>
+                    <span class="inline-block bg-blue-50 text-blue-600 text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wide uppercase">${esc(barang.merek)}</span>
                 </div>
             </div>
         `;
@@ -291,8 +295,8 @@ function cetakHasil() {
             cetakHTML += `
                 <tr>
                     <td style="text-align: center; border: 1px solid #000;">${index + 1}</td>
-                    <td style="font-weight: bold; border: 1px solid #000;">${barang.kode}</td>
-                    <td style="border: 1px solid #000;">${barang.nama}</td>
+                    <td style="font-weight: bold; border: 1px solid #000;">${esc(barang.kode)}</td>
+                    <td style="border: 1px solid #000;">${esc(barang.nama)}</td>
                     <td style="text-align: right; font-weight: bold; border: 1px solid #000;">${new Intl.NumberFormat('id-ID').format(barang.harga)}</td>
                 </tr>
             `;

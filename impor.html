@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>TOKO.INFO - Impor Daftar HET</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Pembaca Excel / CSV -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- Pembaca PDF -->
+    <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+    <!-- OCR untuk gambar / PDF hasil scan -->
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .tbl td, .tbl th { padding: 4px 8px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        .tbl td[contenteditable]:focus { outline: 2px solid #3b82f6; background: #eff6ff; }
+        .suspect td { background: #fef9c3; }
+        .col-kode { background: #dbeafe; } .col-nama { background: #dcfce7; } .col-harga { background: #fef3c7; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
+
+<nav class="bg-blue-600 text-white shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+            <a href="index.html" class="text-xl font-black tracking-tight">TOKO.INFO</a>
+            <span class="text-sm text-blue-100 border-l border-blue-400 pl-3">Impor Daftar HET</span>
+        </div>
+    </div>
+</nav>
+
+<main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+
+    <!-- LANGKAH 1 -->
+    <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-lg mb-1">1. Pilih file dari supplier</h2>
+        <p class="text-sm text-slate-500 mb-4">Format: Excel (.xls, .xlsx), .csv, PDF, atau foto/gambar (.jpg, .png). Boleh pilih beberapa file sekaligus (misalnya foto per halaman).</p>
+        <div class="grid sm:grid-cols-3 gap-4">
+            <div class="sm:col-span-3">
+                <input id="fileInput" type="file" multiple accept=".xls,.xlsx,.xlsm,.ods,.csv,.pdf,.jpg,.jpeg,.png,.webp,.bmp"
+                    class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white file:font-medium hover:file:bg-blue-700">
+            </div>
+            <label class="block">
+                <span class="text-sm font-semibold text-slate-700">Merek / Supplier</span>
+                <input id="merek" list="merekList" placeholder="mis. DAIHATSU" class="mt-1 w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl uppercase">
+                <datalist id="merekList"></datalist>
+            </label>
+            <label class="block">
+                <span class="text-sm font-semibold text-slate-700">Mulai berlaku</span>
+                <input id="tanggal" type="date" class="mt-1 w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+            </label>
+            <label class="block">
+                <span class="text-sm font-semibold text-slate-700">Bahasa OCR (untuk gambar)</span>
+                <select id="ocrLang" class="mt-1 w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                    <option value="eng">Inggris (kode & angka paling akurat)</option>
+                    <option value="ind+eng">Indonesia + Inggris</option>
+                </select>
+            </label>
+        </div>
+        <div id="progress" class="hidden mt-4">
+            <div class="text-sm text-blue-700 font-medium mb-1" id="progressText">Memproses…</div>
+            <div class="w-full bg-slate-100 rounded-full h-2"><div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all" style="width:0%"></div></div>
+        </div>
+    </section>
+
+    <!-- LANGKAH 2 -->
+    <section id="step2" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-lg mb-1">2. Periksa kolom</h2>
+        <p class="text-sm text-slate-500 mb-4">Kolom sudah ditebak otomatis. Kalau salah, ganti pilihannya. <span class="col-kode px-1 rounded">Biru</span> = kode, <span class="col-nama px-1 rounded">hijau</span> = nama, <span class="col-harga px-1 rounded">kuning</span> = harga.</p>
+        <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
+        <div class="grid sm:grid-cols-4 gap-3 mb-4">
+            <label class="block"><span class="text-xs font-semibold text-slate-600">Kolom KODE</span><select id="mapKode" class="mapSel mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg"></select></label>
+            <label class="block"><span class="text-xs font-semibold text-slate-600">Kolom NAMA</span><select id="mapNama" class="mapSel mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg"></select></label>
+            <label class="block"><span class="text-xs font-semibold text-slate-600">Kolom HARGA (HET)</span><select id="mapHarga" class="mapSel mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg"></select></label>
+            <label class="flex items-end gap-2 pb-2"><input id="includeTable" type="checkbox" class="w-4 h-4"><span class="text-sm">Ikutkan sumber ini</span></label>
+        </div>
+        <div class="text-xs font-semibold text-slate-500 mb-1">Data mentah (30 baris pertama)</div>
+        <div class="overflow-auto max-h-80 border border-slate-200 rounded-xl"><table id="rawTable" class="tbl text-xs w-full"></table></div>
+    </section>
+
+    <!-- LANGKAH 3 -->
+    <section id="step3" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-lg mb-1">3. Pratinjau hasil</h2>
+        <div id="summary" class="text-sm mb-3"></div>
+        <p class="text-xs text-slate-500 mb-2">Klik sel untuk memperbaiki (berguna untuk hasil OCR foto). Tampil maksimal 300 baris; semua baris tetap disimpan.</p>
+        <div class="flex flex-wrap items-center gap-4 mb-2">
+            <input id="filterPreview" placeholder="Cari di pratinjau…" class="w-full sm:w-72 p-2 text-sm border border-slate-200 rounded-lg">
+            <label id="suspectWrap" class="hidden items-center gap-2 text-sm"><input id="onlySuspect" type="checkbox" class="w-4 h-4"> Tampilkan yang perlu dicek saja</label>
+        </div>
+        <div class="overflow-auto max-h-[28rem] border border-slate-200 rounded-xl"><table id="previewTable" class="tbl text-sm w-full"></table></div>
+        <details class="mt-4">
+            <summary class="text-sm font-semibold text-slate-600 cursor-pointer">Baris yang dilewati (<span id="skippedCount">0</span>)</summary>
+            <p class="text-xs text-slate-500 my-2">Baris tanpa kode atau tanpa harga (judul, catatan, dll). Periksa sekilas apakah ada barang yang terlewat.</p>
+            <div class="overflow-auto max-h-72 border border-slate-200 rounded-xl"><table id="skippedTable" class="tbl text-xs w-full"></table></div>
+        </details>
+    </section>
+
+    <!-- LANGKAH 4 -->
+    <section id="step4" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <h2 class="font-bold text-lg mb-1">4. Simpan</h2>
+        <div class="text-sm mb-3">Nama file: <code id="outName" class="bg-slate-100 px-2 py-0.5 rounded"></code></div>
+        <label class="flex items-center gap-2 text-sm mb-4"><input id="replaceOld" type="checkbox" checked class="w-4 h-4">
+            Ganti daftar lama merek yang sama (daftar lama tidak lagi dipakai di pencarian)</label>
+        <div id="filesPreview" class="text-xs text-slate-600 mb-4"></div>
+
+        <div class="grid md:grid-cols-2 gap-4">
+            <div class="border border-slate-200 rounded-xl p-4">
+                <h3 class="font-semibold mb-1">A. Langsung ke GitHub (otomatis tayang)</h3>
+                <p class="text-xs text-slate-500 mb-3">Butuh token GitHub (lihat README). Situs akan ter-update dalam 1–2 menit.</p>
+                <input id="ghToken" type="password" placeholder="github_pat_…" class="w-full p-2 text-sm border border-slate-200 rounded-lg mb-2">
+                <label class="flex items-center gap-2 text-xs mb-3"><input id="rememberToken" type="checkbox" class="w-4 h-4"> Ingat token di browser ini</label>
+                <button id="btnGithub" class="w-full px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium text-sm rounded-xl">Simpan ke GitHub</button>
+            </div>
+            <div class="border border-slate-200 rounded-xl p-4">
+                <h3 class="font-semibold mb-1">B. Unduh file</h3>
+                <p class="text-xs text-slate-500 mb-3">Unduh 2 file lalu upload manual ke folder <code>data/</code> di GitHub (timpa <code>files.json</code>).</p>
+                <button id="btnDownload" class="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl">Unduh JSON + files.json</button>
+            </div>
+        </div>
+        <div id="saveStatus" class="mt-4 text-sm"></div>
+    </section>
+</main>
+
+<script>
+// ====================== KONFIGURASI ======================
+const CFG = { owner: 'qviu', repo: 'toko', branch: 'main', dataDir: 'data/' };
+const PREVIEW_LIMIT = 300;
+// ==========================================================
+
+if (window.pdfjsLib) {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+}
+
+const $ = id => document.getElementById(id);
+const state = { tables: [], active: 0, fileList: [] };
+
+// ---------- util ----------
+function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function clean(s) { return String(s ?? '').replace(/\s+/g, ' ').trim(); }
+function colName(i) { let s = ''; i++; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+function fmt(n) { return new Intl.NumberFormat('id-ID').format(n); }
+
+/** Ubah teks harga ("Rp 1.250.000", "1,250,000.00", 125000) menjadi angka bulat. 0 kalau bukan harga. */
+function parsePrice(v) {
+    if (typeof v === 'number') return isFinite(v) && v > 0 ? Math.round(v) : 0;
+    let s = String(v ?? '').replace(/rp\.?/ig, '').replace(/idr/ig, '').replace(/[\s ]/g, '');
+    if (!/^\d[\d.,]*$/.test(s)) return 0;
+    // buang desimal ",00" / ".00" di belakang
+    if (/[.,]\d{1,2}$/.test(s) && (/[.,]\d{3}[.,]\d{1,2}$/.test(s) || /[.,]00$/.test(s))) s = s.replace(/[.,]\d{1,2}$/, '');
+    const n = Number(s.replace(/[.,]/g, ''));
+    return n > 0 ? n : 0;
+}
+function isPriceToken(s) { return /^(rp\.?)?\d{1,3}([.,]\d{3})+([.,]\d{2})?$/i.test(s); }
+function looksLikeKode(s) {
+    s = clean(s);
+    if (s.length < 4 || s.length > 30) return false;
+    if (!/\d/.test(s)) return false;
+    if (/\s{1}/.test(s) && s.split(' ').length > 3) return false;
+    return /^[A-Z0-9][A-Z0-9\-\.\/ _#]*$/i.test(s);
+}
+function hasLetters(s) { return (String(s).match(/[a-z]/ig) || []).length >= 3; }
+
+function setProgress(text, pct) {
+    $('progress').classList.remove('hidden');
+    $('progressText').textContent = text;
+    if (pct != null) $('progressBar').style.width = Math.max(0, Math.min(100, pct)) + '%';
+}
+function hideProgress() { $('progress').classList.add('hidden'); }
+
+// ---------- token (teks + posisi) -> tabel ----------
+/**
+ * tokens: [{s, x0, x1, y, h}] (y makin besar = makin ke bawah)
+ * Mengelompokkan token menjadi baris, lalu sel, lalu kolom yang sejajar.
+ */
+function tokensToRows(tokens) {
+    tokens = tokens.filter(t => t.s && t.s.trim());
+    if (!tokens.length) return [];
+    const hs = tokens.map(t => t.h).filter(h => h > 0).sort((a, b) => a - b);
+    const medH = hs[Math.floor(hs.length / 2)] || 10;
+
+    // 1. baris
+    tokens.sort((a, b) => a.y - b.y || a.x0 - b.x0);
+    const lines = [];
+    let cur = null;
+    for (const t of tokens) {
+        if (cur && Math.abs(t.y - cur.y) <= medH * 0.5) { cur.toks.push(t); }
+        else { cur = { y: t.y, toks: [t] }; lines.push(cur); }
+    }
+
+    // 2. sel dalam baris (dipisah oleh jarak lebar atau token harga)
+    const lineCells = lines.map(line => {
+        const toks = line.toks.sort((a, b) => a.x0 - b.x0);
+        const cells = [];
+        for (const t of toks) {
+            const last = cells[cells.length - 1];
+            const gap = last ? t.x0 - last.x1 : Infinity;
+            const forceBreak = last && (isPriceToken(t.s.trim()) && !isPriceToken(last.s.split(' ').pop()));
+            if (last && gap < medH * 0.9 && !forceBreak) {
+                last.s += (gap > medH * 0.15 ? ' ' : '') + t.s; last.x1 = Math.max(last.x1, t.x1);
+            } else cells.push({ s: t.s, x0: t.x0, x1: t.x1 });
+        }
+        cells.forEach(c => c.s = clean(c.s));
+        return cells;
+    });
+
+    // 3. pita kolom dari histogram cakupan horizontal
+    const multi = lineCells.filter(c => c.length >= 2);
+    const minX = Math.min(...tokens.map(t => t.x0)), maxX = Math.max(...tokens.map(t => t.x1));
+    const bin = Math.max(1, (maxX - minX) / 1000);
+    const nb = Math.ceil((maxX - minX) / bin) + 1;
+    const cov = new Float32Array(nb);
+    for (const cells of multi) for (const c of cells) {
+        const a = Math.floor((c.x0 - minX) / bin), b = Math.floor((c.x1 - minX) / bin);
+        for (let i = a; i <= b; i++) cov[i]++;
+    }
+    const thr = Math.max(1, multi.length * 0.12);
+    let bands = [];
+    for (let i = 0; i < nb; i++) {
+        if (cov[i] >= thr) {
+            const x = minX + i * bin;
+            const lb = bands[bands.length - 1];
+            if (lb && i - lb.endBin <= 1) { lb.x1 = x + bin; lb.endBin = i; }
+            else bands.push({ x0: x, x1: x + bin, endBin: i });
+        }
+    }
+    if (!bands.length) return lineCells.map(cells => cells.map(c => c.s));
+
+    // 4. tiap sel masuk ke pita dengan tumpang-tindih terbesar
+    return lineCells.map(cells => {
+        const row = new Array(bands.length).fill('');
+        for (const c of cells) {
+            let best = -1, bestOv = -Infinity;
+            bands.forEach((b, i) => {
+                const ov = Math.min(c.x1, b.x1) - Math.max(c.x0, b.x0);
+                const score = ov > 0 ? ov : ov / 1000; // tidak overlap -> pilih yang paling dekat
+                if (score > bestOv) { bestOv = score; best = i; }
+            });
+            row[best] = row[best] ? row[best] + ' ' + c.s : c.s;
+        }
+        return row;
+    });
+}
+
+// ---------- pembaca file ----------
+async function readSpreadsheet(file) {
+    const buf = await file.arrayBuffer();
+    // CSV dibaca apa adanya (raw) supaya kode seperti "0934005370" tidak kehilangan angka 0 di depan
+    const wb = XLSX.read(buf, { type: 'array', raw: /\.csv$/i.test(file.name) });
+    return wb.SheetNames.map(name => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { header: 1, raw: true, defval: '' })
+            .map(r => r.map(v => typeof v === 'number' ? v : clean(v)));
+        return { name: wb.SheetNames.length > 1 ? `${file.name} › ${name}` : file.name, rows };
+    }).filter(t => t.rows.some(r => r.some(v => v !== '')));
+}
+
+let ocrWorker = null, ocrWorkerLang = null;
+async function getOcrWorker() {
+    const lang = $('ocrLang').value;
+    if (ocrWorker && ocrWorkerLang === lang) return ocrWorker;
+    if (ocrWorker) await ocrWorker.terminate();
+    setProgress('Menyiapkan mesin OCR (sekali saja, ±10–20 MB)…', 5);
+    ocrWorker = await Tesseract.createWorker(lang, 1, {
+        logger: m => { if (m.status === 'recognizing text') $('progressBar').style.width = Math.round(m.progress * 100) + '%'; }
+    });
+    await ocrWorker.setParameters({ preserve_interword_spaces: '1', tessedit_pageseg_mode: '11' });
+    ocrWorkerLang = lang;
+    return ocrWorker;
+}
+
+/** OCR sebuah canvas; kembalikan token dalam koordinat canvas / scale. */
+async function ocrCanvas(canvas, scale, yOffset) {
+    const worker = await getOcrWorker();
+    const { data } = await worker.recognize(canvas);
+    let words = data.words || [];
+    if (!words.length && data.blocks) {
+        words = data.blocks.flatMap(b => (b.paragraphs || []).flatMap(p => (p.lines || []).flatMap(l => l.words || [])));
+    }
+    return words.map(w => ({ ...w, text: String(w.text || '').replace(/^[|\[\]{}()_~“”"'`]+|[|\[\]{}_~“”"'`]+$/g, '') }))
+        .filter(w => w.text.trim() && w.confidence > 20).map(w => ({
+        s: w.text, x0: w.bbox.x0 / scale, x1: w.bbox.x1 / scale,
+        y: yOffset + (w.bbox.y0 + w.bbox.y1) / 2 / scale, h: (w.bbox.y1 - w.bbox.y0) / scale
+    }));
+}
+
+/** Perbesar & ubah ke abu-abu agar OCR lebih akurat. */
+function prepCanvas(src, w, h) {
+    const scale = Math.min(3, Math.max(1, 2400 / w));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.filter = 'grayscale(1)';
+    ctx.drawImage(src, 0, 0, c.width, c.height);
+    ctx.filter = 'none';
+    cleanForOcr(c);
+    return { canvas: c, scale };
+}
+
+/** Hitam-putihkan gambar dan hapus garis tabel (garis membuat OCR kacau). */
+function cleanForOcr(c) {
+    const ctx = c.getContext('2d'), W = c.width, H = c.height;
+    const img = ctx.getImageData(0, 0, W, H), d = img.data;
+    // ambang otomatis (Otsu)
+    const hist = new Array(256).fill(0);
+    for (let i = 0; i < d.length; i += 4) hist[d[i]]++;
+    let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, best = 0, thr = 160;
+    for (let t = 0; t < 256; t++) {
+        wB += hist[t]; if (!wB) continue; const wF = W * H - wB; if (!wF) break;
+        sumB += t * hist[t]; const mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) ** 2;
+        if (v > best) { best = v; thr = t; }
+    }
+    const dark = new Uint8Array(W * H);
+    for (let i = 0, j = 0; j < dark.length; i += 4, j++) dark[j] = d[i] <= thr ? 1 : 0;
+    const erase = new Uint8Array(W * H);
+    const minH = Math.round(W * 0.06), minV = Math.round(H * 0.03);
+    for (let y = 0; y < H; y++) {                    // garis horizontal
+        let run = 0;
+        for (let x = 0; x <= W; x++) {
+            if (x < W && dark[y * W + x]) run++;
+            else { if (run >= minH) for (let k = x - run; k < x; k++) erase[y * W + k] = 1; run = 0; }
+        }
+    }
+    for (let x = 0; x < W; x++) {                    // garis vertikal
+        let run = 0;
+        for (let y = 0; y <= H; y++) {
+            if (y < H && dark[y * W + x]) run++;
+            else { if (run >= minV) for (let k = y - run; k < y; k++) erase[k * W + x] = 1; run = 0; }
+        }
+    }
+    for (let i = 0, j = 0; j < dark.length; i += 4, j++) {
+        const v = dark[j] && !erase[j] ? 0 : 255;
+        d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+}
+
+async function readImage(file) {
+    setProgress(`OCR gambar ${file.name}…`, 0);
+    const bmp = await createImageBitmap(file);
+    const { canvas, scale } = prepCanvas(bmp, bmp.width, bmp.height);
+    const tokens = await ocrCanvas(canvas, scale, 0);
+    return [{ name: file.name, rows: tokensToRows(tokens), ocr: true }];
+}
+
+async function readPdf(file) {
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    const tokens = [];
+    let yOffset = 0, ocrPages = 0;
+    for (let p = 1; p <= pdf.numPages; p++) {
+        setProgress(`Membaca PDF ${file.name}: halaman ${p} dari ${pdf.numPages}`, (p / pdf.numPages) * 100);
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1 });
+        const tc = await page.getTextContent();
+        const items = tc.items.filter(it => it.str && it.str.trim());
+        const chars = items.reduce((a, it) => a + it.str.trim().length, 0);
+        if (chars >= 30) {
+            for (const it of items) {
+                const [a, b, c, d, e, f] = it.transform;
+                const fs = Math.hypot(c, d) || Math.hypot(a, b) || 10;
+                const h = it.height || fs;
+                // pecah item yang berisi beberapa kolom dipisah spasi lebar
+                const parts = it.str.split(/(\s{3,})/);
+                if (parts.length > 1 && it.width) {
+                    const cw = it.width / it.str.length; let pos = 0;
+                    for (const part of parts) {
+                        if (part.trim()) tokens.push({ s: part.trim(), x0: e + pos * cw, x1: e + (pos + part.length) * cw, y: yOffset + vp.height - f, h });
+                        pos += part.length;
+                    }
+                } else {
+                    tokens.push({ s: it.str, x0: e, x1: e + (it.width || it.str.length * fs * 0.5), y: yOffset + vp.height - f, h });
+                }
+            }
+        } else {
+            // halaman hasil scan -> OCR
+            ocrPages++;
+            setProgress(`PDF ${file.name}: OCR halaman ${p} dari ${pdf.numPages} (hasil scan)`, 0);
+            const scale = Math.min(3, 2400 / vp.width);
+            const v2 = page.getViewport({ scale });
+            const canvas = document.createElement('canvas');
+            canvas.width = v2.width; canvas.height = v2.height;
+            await page.render({ canvasContext: canvas.getContext('2d'), viewport: v2 }).promise;
+            cleanForOcr(canvas);
+            tokens.push(...await ocrCanvas(canvas, scale, yOffset));
+        }
+        yOffset += vp.height + 50;
+    }
+    return [{ name: file.name, rows: tokensToRows(tokens), ocr: ocrPages > 0 }];
+}
+
+async function readFile(file) {
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (['xls', 'xlsx', 'xlsm', 'ods', 'csv'].includes(ext)) return readSpreadsheet(file);
+    if (ext === 'pdf') return readPdf(file);
+    if (file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'webp', 'bmp'].includes(ext)) return readImage(file);
+    throw new Error('Format tidak dikenali: ' + file.name);
+}
+
+// ---------- tebak kolom ----------
+const RX = {
+    kode: /(kode|code|part\s*(no|num|number)|no\.?\s*part|p\/?n\b|nomor\s*(barang|part)|sku|item\s*no|material|article)/i,
+    nama: /(nama|name|deskripsi|description|desc|uraian|keterangan|item)/i,
+    harga: /(het|harga|price|hrg|retail|eceran|\bhj\b)/i,
+    hargaBaru: /(baru|new|terbaru|20\d\d)/i,
+    hargaJelek: /(lama|old|beli|net|dpp|disc|diskon|selisih|naik|%)/i,
+};
+
+function guessMapping(rows) {
+    const ncol = Math.max(0, ...rows.map(r => r.length));
+    let headerRow = -1, best = 0;
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+        const r = rows[i].map(v => String(v));
+        const hits = ['kode', 'nama', 'harga'].filter(k => r.some(v => v.length < 40 && RX[k].test(v))).length;
+        if (hits > best) { best = hits; headerRow = i; }
+        if (hits === 3) break;
+    }
+    if (best < 2) headerRow = -1;
+
+    const data = rows.slice(headerRow + 1, headerRow + 1 + 2000);
+    const stat = [];
+    for (let c = 0; c < ncol; c++) {
+        let kode = 0, price = 0, text = 0, n = 0, len = 0;
+        for (const r of data) {
+            const v = r[c]; if (v === '' || v == null) continue; n++;
+            const s = String(v);
+            if (looksLikeKode(s)) kode += /[a-z\-]/i.test(s) ? 1 : (s.length >= 6 && typeof v !== 'number' ? 0.6 : 0.1);
+            if (parsePrice(v) >= 100 && !/[a-z]/i.test(s.replace(/^(rp|idr)\.?/i, '')) && !/-/.test(s)) price += 1;
+            if (hasLetters(s)) { text += 1; len += s.length; }
+        }
+        const N = Math.max(1, data.length);
+        stat.push({ kode: kode / N, price: price / N, text: text / N, avgLen: text ? len / text : 0 });
+    }
+
+    const hdr = headerRow >= 0 ? rows[headerRow].map(v => String(v)) : [];
+    const used = new Set();
+    const pick = (cands) => { const c = cands.find(c => c >= 0 && !used.has(c)); if (c != null && c >= 0) used.add(c); return c ?? -1; };
+    const byHeader = k => hdr.map((v, i) => RX[k].test(v) && v.length < 40 ? i : -1).filter(i => i >= 0);
+
+    // harga: dari judul (utamakan "baru", hindari "lama"), lalu dari isi (paling kanan kalau seri)
+    const hCands = byHeader('harga').filter(i => stat[i]?.price > 0.2)
+        .sort((a, b) => (RX.hargaJelek.test(hdr[a]) - RX.hargaJelek.test(hdr[b])) || (RX.hargaBaru.test(hdr[b]) - RX.hargaBaru.test(hdr[a])) || b - a);
+    const harga = pick([...hCands, ...stat.map((s, i) => i).filter(i => stat[i].price > 0.2).sort((a, b) => (stat[b].price - stat[a].price) > 0.1 ? 1 : (stat[a].price - stat[b].price) > 0.1 ? -1 : b - a)]);
+    const kode = pick([...byHeader('kode').filter(i => stat[i]?.kode > 0.2), ...stat.map((s, i) => i).filter(i => stat[i].kode > 0.2).sort((a, b) => stat[b].kode - stat[a].kode)]);
+    const nama = pick([...byHeader('nama').filter(i => stat[i]?.text > 0.2), ...stat.map((s, i) => i).filter(i => stat[i].text > 0.2).sort((a, b) => stat[b].text * stat[b].avgLen - stat[a].text * stat[a].avgLen)]);
+    return { kode, nama, harga, headerRow };
+}
+
+// ---------- baris -> barang ----------
+function buildItems(t) {
+    const items = [], skipped = [];
+    const { kode: kc, nama: nc, harga: hc } = t.map;
+    t.rows.forEach((r, i) => {
+        if (i <= t.map.headerRow) return;
+        const e = t.edits[i] || {};
+        const kode = clean(e.kode ?? (kc >= 0 ? r[kc] : '')).toUpperCase();
+        const nama = clean(e.nama ?? (nc >= 0 ? r[nc] : ''));
+        const harga = e.harga != null ? parsePrice(e.harga) : (hc >= 0 ? parsePrice(r[hc]) : 0);
+        const ok = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && harga > 0 && !RX.kode.test(kode);
+        if (ok) items.push({ kode, nama, harga, _src: t.idx, _row: i });
+        else if (r.some(v => v !== '' && v != null)) skipped.push({ row: r, i, src: t.name });
+    });
+    t.items = items; t.skipped = skipped;
+}
+
+function allItems() { return state.tables.filter(t => t.include).flatMap(t => t.items); }
+
+// ---------- tampilan ----------
+function renderTabs() {
+    $('tabs').innerHTML = state.tables.map((t, i) => `
+        <button data-i="${i}" class="tab px-3 py-1.5 rounded-lg text-xs font-medium border ${i === state.active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-200 hover:bg-slate-50'} ${t.include ? '' : 'opacity-50'}">
+            ${esc(t.name)}${t.ocr ? ' (OCR)' : ''} · ${fmt(t.items.length)} barang
+        </button>`).join('');
+    document.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.active = +b.dataset.i; renderAll(); });
+}
+
+function renderMapping() {
+    const t = state.tables[state.active];
+    const ncol = Math.max(1, ...t.rows.slice(0, 200).map(r => r.length));
+    const sample = c => { const r = t.rows.slice(t.map.headerRow + 1).find(r => r[c] !== '' && r[c] != null); return r ? String(r[c]).slice(0, 25) : ''; };
+    const opts = '<option value="-1">— tidak ada —</option>' + Array.from({ length: ncol }, (_, c) =>
+        `<option value="${c}">Kolom ${colName(c)}${t.map.headerRow >= 0 && t.rows[t.map.headerRow][c] ? ' · ' + esc(String(t.rows[t.map.headerRow][c]).slice(0, 20)) : ''} — ${esc(sample(c))}</option>`).join('');
+    for (const [id, k] of [['mapKode', 'kode'], ['mapNama', 'nama'], ['mapHarga', 'harga']]) { $(id).innerHTML = opts; $(id).value = t.map[k]; }
+    $('includeTable').checked = t.include;
+
+    const cls = c => c === t.map.kode ? 'col-kode' : c === t.map.nama ? 'col-nama' : c === t.map.harga ? 'col-harga' : '';
+    let html = '<thead><tr class="bg-slate-100"><th>#</th>' + Array.from({ length: ncol }, (_, c) => `<th class="${cls(c)}">${colName(c)}</th>`).join('') + '</tr></thead><tbody>';
+    t.rows.slice(0, 30).forEach((r, i) => {
+        html += `<tr class="${i === t.map.headerRow ? 'font-bold' : ''}"><td class="text-slate-400">${i + 1}</td>` +
+            Array.from({ length: ncol }, (_, c) => `<td class="${cls(c)}">${esc(r[c])}</td>`).join('') + '</tr>';
+    });
+    $('rawTable').innerHTML = html + '</tbody>';
+}
+
+/** Tandai baris hasil OCR yang kemungkinan salah baca: pola kode tidak lazim, atau harga bukan kelipatan 50. */
+function markSuspects(items) {
+    const shape = k => k.replace(/[0-9]/g, '9').replace(/[A-Z]/g, 'A');
+    const freq = {};
+    items.forEach(it => { const sh = shape(it.kode); freq[sh] = (freq[sh] || 0) + 1; });
+    items.forEach(it => {
+        const t = state.tables[it._src];
+        it._suspect = !!t.ocr && !t.edits[it._row] && ((items.length >= 10 && freq[shape(it.kode)] / items.length < 0.05) || it.harga % 50 !== 0 || !it.nama);
+    });
+}
+
+function renderPreview() {
+    const items = allItems();
+    markSuspects(items);
+    const nSuspect = items.filter(i => i._suspect).length;
+    $('suspectWrap').classList.toggle('hidden', !nSuspect); $('suspectWrap').classList.toggle('flex', !!nSuspect);
+    const q = $('filterPreview').value.trim().toLowerCase();
+    let shown = q ? items.filter(it => (it.kode + ' ' + it.nama).toLowerCase().includes(q)) : items;
+    if (nSuspect && $('onlySuspect').checked) shown = shown.filter(i => i._suspect);
+    shown = shown.slice(0, PREVIEW_LIMIT);
+    const dupe = items.length - new Set(items.map(i => i.kode)).size;
+    const noName = items.filter(i => !i.nama).length;
+    $('summary').innerHTML = `<b class="text-green-700">${fmt(items.length)} barang</b> siap disimpan` +
+        (dupe ? ` · <span class="text-amber-600">${fmt(dupe)} kode muncul lebih dari sekali</span>` : '') +
+        (noName ? ` · <span class="text-amber-600">${fmt(noName)} tanpa nama</span>` : '') +
+        (nSuspect ? ` · <span class="bg-yellow-100 px-1 rounded">${fmt(nSuspect)} baris hasil OCR perlu dicek</span> (ditandai kuning; bandingkan dengan dokumen asli)` : '');
+
+    let html = '<thead><tr class="bg-slate-100 text-left"><th>No</th><th>Kode</th><th>Nama</th><th class="text-right">Harga</th></tr></thead><tbody>';
+    shown.forEach((it, n) => {
+        html += `<tr data-src="${it._src}" data-row="${it._row}" class="${it._suspect ? 'suspect' : ''}"><td class="text-slate-400">${n + 1}</td>
+            <td contenteditable data-f="kode" class="font-semibold">${esc(it.kode)}</td>
+            <td contenteditable data-f="nama">${esc(it.nama)}</td>
+            <td contenteditable data-f="harga" class="text-right">${fmt(it.harga)}</td></tr>`;
+    });
+    $('previewTable').innerHTML = html + '</tbody>';
+    $('previewTable').querySelectorAll('td[contenteditable]').forEach(td => td.onblur = () => {
+        const tr = td.parentElement, t = state.tables[+tr.dataset.src];
+        (t.edits[+tr.dataset.row] ||= {})[td.dataset.f] = td.textContent;
+        buildItems(t); renderTabs(); renderPreview(); renderSave();
+    });
+
+    const skipped = state.tables.filter(t => t.include).flatMap(t => t.skipped);
+    $('skippedCount').textContent = fmt(skipped.length);
+    $('skippedTable').innerHTML = '<tbody>' + skipped.slice(0, 300).map(s =>
+        `<tr><td class="text-slate-400">${esc(s.src)} #${s.i + 1}</td>${s.row.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+}
+
+function slugMerek() { return clean($('merek').value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+function outFileName() {
+    const d = $('tanggal').value; // yyyy-mm-dd
+    return d && slugMerek() ? `${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8, 10)}_${slugMerek()}.json` : '';
+}
+function merekFromFile(f) { const p = f.replace(/\.json$/, '').split('_'); return p.length >= 2 ? p.slice(1).join('_') : p[0]; }
+
+function newFileList(current) {
+    const name = outFileName();
+    let list = current.filter(f => f !== name);
+    if ($('replaceOld').checked) list = list.filter(f => merekFromFile(f) !== slugMerek());
+    return [...list, name].sort();
+}
+
+function renderSave() {
+    const name = outFileName();
+    $('outName').textContent = name || '(isi merek & tanggal dulu)';
+    if (!name) { $('filesPreview').textContent = ''; return; }
+    const before = state.fileList, after = newFileList(before);
+    const removed = before.filter(f => !after.includes(f));
+    $('filesPreview').innerHTML = `Daftar aktif setelah disimpan: ${after.map(f => `<code class="${f === name ? 'bg-green-100' : 'bg-slate-100'} px-1 rounded">${esc(f)}</code>`).join(' ')}` +
+        (removed.length ? `<br>Tidak dipakai lagi: ${removed.map(f => `<code class="bg-red-50 text-red-700 px-1 rounded line-through">${esc(f)}</code>`).join(' ')}` : '');
+}
+
+function renderAll() {
+    if (!state.tables.length) return;
+    ['step2', 'step3', 'step4'].forEach(id => $(id).classList.remove('hidden'));
+    renderTabs(); renderMapping(); renderPreview(); renderSave();
+}
+
+// ---------- output ----------
+function buildJson() {
+    return '[\n' + allItems().map(({ kode, nama, harga }) => JSON.stringify({ kode, nama, harga })).join(',\n') + '\n]\n';
+}
+function validateBeforeSave() {
+    if (!slugMerek()) { alert('Isi nama merek / supplier dulu.'); $('merek').focus(); return false; }
+    if (!$('tanggal').value) { alert('Isi tanggal mulai berlaku.'); return false; }
+    if (!allItems().length) { alert('Belum ada barang yang terbaca.'); return false; }
+    return true;
+}
+function download(name, text) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+function b64encode(str) {
+    const bytes = new TextEncoder().encode(str); let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+}
+function b64decode(b64) { return new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, '')), c => c.charCodeAt(0))); }
+
+async function gh(path, opts = {}) {
+    const res = await fetch(`https://api.github.com/repos/${CFG.owner}/${CFG.repo}/contents/${path}` + (opts.method ? '' : `?ref=${CFG.branch}`), {
+        ...opts,
+        headers: { Authorization: `Bearer ${$('ghToken').value.trim()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    });
+    if (res.status === 404 && !opts.method) return null;
+    if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        const hint = res.status === 401 ? ' (token salah/kedaluwarsa)' : res.status === 403 || res.status === 404 ? ' (token tidak punya izin tulis ke repo ini)' : '';
+        throw new Error(`GitHub ${res.status}: ${body.message || res.statusText}${hint}`);
+    }
+    return res.json();
+}
+
+async function saveToGithub() {
+    if (!validateBeforeSave()) return;
+    if (!$('ghToken').value.trim()) { alert('Masukkan token GitHub dulu.'); return; }
+    try { $('rememberToken').checked ? localStorage.setItem('ghToken', $('ghToken').value.trim()) : localStorage.removeItem('ghToken'); } catch (e) {}
+    const status = $('saveStatus');
+    const name = outFileName();
+    const btn = $('btnGithub'); btn.disabled = true;
+    try {
+        status.innerHTML = '<span class="text-blue-700">Mengecek data di GitHub…</span>';
+        const listMeta = await gh(CFG.dataDir + 'files.json');
+        const current = listMeta ? JSON.parse(b64decode(listMeta.content)) : [];
+        state.fileList = current;
+        const existing = await gh(CFG.dataDir + name);
+        if (existing && !confirm(`${name} sudah ada di GitHub. Timpa?`)) { status.textContent = 'Dibatalkan.'; return; }
+
+        status.innerHTML = `<span class="text-blue-700">Mengunggah ${esc(name)} (${fmt(allItems().length)} barang)…</span>`;
+        await gh(CFG.dataDir + name, { method: 'PUT', body: JSON.stringify({
+            message: `HET ${clean($('merek').value).toUpperCase()} berlaku ${$('tanggal').value}`,
+            content: b64encode(buildJson()), branch: CFG.branch, ...(existing ? { sha: existing.sha } : {}),
+        }) });
+
+        const after = newFileList(current);
+        status.innerHTML = '<span class="text-blue-700">Memperbarui files.json…</span>';
+        await gh(CFG.dataDir + 'files.json', { method: 'PUT', body: JSON.stringify({
+            message: `Aktifkan ${name}`, content: b64encode(JSON.stringify(after, null, 2) + '\n'),
+            branch: CFG.branch, ...(listMeta ? { sha: listMeta.sha } : {}),
+        }) });
+        state.fileList = after; renderSave();
+        status.innerHTML = `<div class="p-3 rounded-xl bg-green-50 text-green-800 border border-green-200">✔ Tersimpan. Situs akan menampilkan harga baru dalam 1–2 menit (muat ulang halaman cek harga).</div>`;
+    } catch (err) {
+        console.error(err);
+        status.innerHTML = `<div class="p-3 rounded-xl bg-red-50 text-red-800 border border-red-200">Gagal: ${esc(err.message)}</div>`;
+    } finally { btn.disabled = false; }
+}
+
+// ---------- event ----------
+$('fileInput').addEventListener('change', async e => {
+    const files = [...e.target.files];
+    if (!files.length) return;
+    state.tables = []; state.active = 0;
+    if (!$('merek').value) {
+        const m = (state.fileList.map(merekFromFile).find(m => files[0].name.toLowerCase().includes(m.split('-')[0])) || '');
+        if (m) $('merek').value = m.replace(/-/g, ' ').toUpperCase();
+    }
+    try {
+        for (const f of files) {
+            setProgress(`Membaca ${f.name}…`, 0);
+            for (const t of await readFile(f)) {
+                t.idx = state.tables.length; t.edits = {}; t.map = guessMapping(t.rows);
+                buildItems(t); t.include = t.items.length > 0;
+                state.tables.push(t);
+            }
+        }
+        if (!state.tables.length) throw new Error('Tidak ada data yang terbaca dari file.');
+        // tab aktif = sumber dengan barang terbanyak
+        state.active = state.tables.reduce((b, t, i) => t.items.length > state.tables[b].items.length ? i : b, 0);
+        hideProgress(); renderAll();
+    } catch (err) {
+        console.error(err);
+        setProgress('Gagal: ' + (err?.message || err), 0);
+    }
+});
+
+for (const [id, k] of [['mapKode', 'kode'], ['mapNama', 'nama'], ['mapHarga', 'harga']]) {
+    $(id).addEventListener('change', () => { const t = state.tables[state.active]; t.map[k] = +$(id).value; buildItems(t); renderAll(); });
+}
+$('includeTable').addEventListener('change', () => { state.tables[state.active].include = $('includeTable').checked; renderAll(); });
+$('filterPreview').addEventListener('input', renderPreview);
+$('onlySuspect').addEventListener('change', renderPreview);
+['merek', 'tanggal', 'replaceOld'].forEach(id => $(id).addEventListener('input', renderSave));
+$('replaceOld').addEventListener('change', renderSave);
+$('btnDownload').addEventListener('click', () => {
+    if (!validateBeforeSave()) return;
+    download(outFileName(), buildJson());
+    setTimeout(() => download('files.json', JSON.stringify(newFileList(state.fileList), null, 2) + '\n'), 500);
+    $('saveStatus').innerHTML = `<div class="p-3 rounded-xl bg-blue-50 text-blue-800 border border-blue-200">Dua file terunduh. Buka GitHub → folder <code>data</code> → <i>Add file › Upload files</i>, pilih keduanya, lalu <i>Commit changes</i>.</div>`;
+});
+$('btnGithub').addEventListener('click', saveToGithub);
+
+// ---------- awal ----------
+$('tanggal').value = new Date().toISOString().slice(0, 10);
+try { const tk = localStorage.getItem('ghToken'); if (tk) { $('ghToken').value = tk; $('rememberToken').checked = true; } } catch (e) {}
+fetch(CFG.dataDir + 'files.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(list => {
+    state.fileList = Array.isArray(list) ? list : [];
+    const mereks = [...new Set(state.fileList.map(merekFromFile))];
+    $('merekList').innerHTML = mereks.map(m => `<option value="${esc(m.replace(/-/g, ' ').toUpperCase())}">`).join('');
+}).catch(() => {});
+</script>
+</body>
+</html>
