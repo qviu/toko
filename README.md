@@ -22,7 +22,15 @@ Kalau supplier mencantumkan tanggal berlaku di setiap baris (mis. barang "Keep P
 - Kalau satu kode punya beberapa harga dengan tanggal berbeda, halaman cek harga memakai harga yang berlaku **hari ini**. Harga bertanggal masa depan tampil sebagai "Mulai <tanggal>: Rp …" dan otomatis aktif pada tanggalnya, tanpa perlu impor ulang.
 - Saat dicetak, kalau tanggal dalam satu merek berbeda-beda, ditambahkan kolom "Berlaku".
 
-Opsi "Ganti daftar lama merek yang sama" mengeluarkan file lama merek itu dari `files.json`. File lamanya tetap tersimpan di repo sebagai arsip.
+Opsi "Ganti daftar lama merek yang sama" mengeluarkan file lama merek itu dari `files.json` dan memindahkannya ke `data/riwayat.json`, sehingga harga lamanya tetap muncul di riwayat harga.
+
+## Riwayat harga
+
+Setiap kartu hasil pencarian punya tombol **Riwayat harga**. Tombol ini membuka grafik dan tabel perubahan HET barang itu (tanggal, harga, naik/turun %).
+
+- Sumbernya adalah daftar aktif (`files.json`) ditambah daftar lama yang tercatat di `data/riwayat.json`. File arsip baru diunduh saat riwayat pertama kali dibuka.
+- `riwayat.json` berisi nama file (`"260401_daihatsu.json"`) atau objek `{"file": "daihatsu.json", "merek": "DAIHATSU"}` untuk file lama yang namanya tidak memakai format `YYMMDD_merek.json`.
+- Halaman impor menambahkan daftar yang diganti ke `riwayat.json` secara otomatis. File lama tidak perlu dihapus dari repo.
 
 ## Membuat token GitHub (sekali saja)
 

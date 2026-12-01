@@ -1,0 +1,5 @@
+[
+  { "file": "daihatsu.json", "merek": "DAIHATSU" },
+  { "file": "mitsubishi.json", "merek": "MITSUBISHI" },
+  { "file": "suzuki.json", "merek": "SUZUKI" }
+]

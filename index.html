@@ -33,6 +33,14 @@
         @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         .rise { animation: rise .25s ease-out both; }
         @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
+        dialog::backdrop { background: rgb(2 6 23 / .55); backdrop-filter: blur(2px); }
+        dialog[open] { animation: rise .2s ease-out both; }
+        .chart-grid { stroke: #e2e8f0; } .chart-line { stroke: #2563eb; } .chart-dot { fill: #2563eb; stroke: #fff; }
+        .chart-axis { fill: #64748b; } .chart-cross { stroke: #94a3b8; }
+        @media (prefers-color-scheme: dark) {
+            .chart-grid { stroke: #1e293b; } .chart-line { stroke: #60a5fa; } .chart-dot { fill: #60a5fa; stroke: #0f172a; }
+            .chart-axis { fill: #94a3b8; } .chart-cross { stroke: #475569; }
+        }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200 antialiased font-sans">
@@ -100,6 +108,21 @@
         </footer>
     </main>
 
+    <!-- RIWAYAT HARGA -->
+    <dialog id="riwayat" class="w-[calc(100%-1.5rem)] max-w-2xl rounded-2xl p-0 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 shadow-2xl ring-1 ring-slate-200 dark:ring-slate-800">
+        <div class="flex items-start justify-between gap-4 p-4 sm:p-5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div class="min-w-0">
+                <div class="text-xs font-semibold text-slate-400 uppercase tracking-wide">Riwayat HET</div>
+                <div id="rwKode" class="font-mono text-sm font-semibold text-blue-700 dark:text-blue-400 break-all"></div>
+                <div id="rwNama" class="font-semibold leading-snug"></div>
+            </div>
+            <button type="button" id="rwClose" aria-label="Tutup" class="shrink-0 grid place-items-center w-9 h-9 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <div id="rwBody" class="p-4 sm:p-5 max-h-[75vh] overflow-y-auto"></div>
+    </dialog>
+
     <!-- toast -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 text-white text-sm shadow-lg opacity-0 pointer-events-none transition-opacity dark:bg-white dark:text-slate-900">Tersalin</div>
 
@@ -113,6 +136,8 @@ let lastGroups = [];
 let activeBrand = null;
 let dataPromise = null;
 let katalogMeta = [];
+let semuaBarisAktif = [];      // semua baris dari daftar aktif (termasuk harga lama/berikutnya), untuk riwayat
+let riwayatPromise = null;
 
 function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -132,11 +157,12 @@ function parseMetaDariNamaFile(fileName) {
     return { merek: namaMerek, iso, berlaku: formatTanggal(iso) };
 }
 
-async function muatFile(fileName) {
+async function muatFile(fileName, opsi = {}) {
     const response = await fetch('data/' + fileName);
     if (!response.ok) return [];
     const data = await response.json();
     const meta = parseMetaDariNamaFile(fileName);
+    if (opsi.merek) meta.merek = String(opsi.merek).toUpperCase();
     if (!Array.isArray(data)) return [];
     const items = data.map(item => {
         const kode = item.kode || item.Kode || item.KODE || '-';
@@ -147,7 +173,7 @@ async function muatFile(fileName) {
         const tgl = parseTanggal(item.berlaku ?? item.Berlaku ?? item.tanggal ?? item.tgl) || meta.iso;
         return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _k: normalizeText(kode), _n: normalizeText(nama) };
     });
-    katalogMeta.push({ ...meta, jumlah: items.length });
+    if (!opsi.arsip) katalogMeta.push({ ...meta, jumlah: items.length });
     return items;
 }
 
@@ -159,7 +185,8 @@ function getDataBarang() {
             if (!res.ok) throw new Error('Gagal memuat daftar files.json');
             const fileNames = await res.json();
             const parts = await Promise.all(fileNames.map(f => muatFile(f).catch(err => { console.error('Error membaca file:', f, err); return []; })));
-            return pilihHargaAktif(parts.flat());
+            semuaBarisAktif = parts.flat();
+            return pilihHargaAktif(semuaBarisAktif);
         } catch (err) {
             console.error('Katalog Utama Error:', err);
             return [];
@@ -276,6 +303,11 @@ function cardHTML(b, i) {
             </button>
             <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>
         </div>
+        <button type="button" class="riwayat-btn mt-3 -mb-1 self-start inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition"
+            data-merek="${esc(b.merek)}" data-k="${esc(b._k)}" data-n="${esc(b._n)}" data-kode="${esc(b.kode)}" data-nama="${esc(b.nama)}">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></svg>
+            Riwayat harga
+        </button>
         ${b._next ? `
         <div class="mt-3 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${b._next.harga > b.harga ? 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'}">
             <span>Mulai ${esc(b._next.berlaku)}</span>
@@ -340,6 +372,8 @@ function toast(msg) {
 }
 
 $('results').addEventListener('click', e => {
+    const rw = e.target.closest('.riwayat-btn');
+    if (rw) { bukaRiwayat(rw.dataset); return; }
     const copy = e.target.closest('.copy');
     if (copy) {
         navigator.clipboard?.writeText(copy.dataset.copy).then(() => toast('Tersalin: ' + copy.dataset.copy), () => {});
@@ -409,6 +443,187 @@ function cetakHasil() {
     win.document.close();
     win.print();
 }
+
+// ================= RIWAYAT HARGA =================
+// Sumber: semua baris di daftar aktif + daftar lama yang tercatat di data/riwayat.json.
+// riwayat.json berisi nama file ("260401_daihatsu.json") atau objek {"file": "...", "merek": "..."}.
+// File arsip baru diunduh saat riwayat pertama kali dibuka.
+function getRiwayatIndex() {
+    if (riwayatPromise) return riwayatPromise;
+    riwayatPromise = (async () => {
+        let arsip = [];
+        try {
+            const res = await fetch('data/riwayat.json', { cache: 'no-cache' });
+            if (res.ok) arsip = await res.json();
+        } catch (e) { console.warn('riwayat.json tidak terbaca', e); }
+        const parts = await Promise.all((Array.isArray(arsip) ? arsip : []).map(en => {
+            const file = typeof en === 'string' ? en : en.file;
+            return file ? muatFile(file, { arsip: true, merek: en.merek }).catch(() => []) : [];
+        }));
+        await getDataBarang();
+        const idx = new Map();
+        for (const r of [...semuaBarisAktif, ...parts.flat()]) {
+            const key = r.merek + '|' + r._k;
+            const list = idx.get(key);
+            const row = { tgl: r._tgl || '', harga: r.harga, _n: r._n };
+            if (list) list.push(row); else idx.set(key, [row]);
+        }
+        return idx;
+    })();
+    return riwayatPromise;
+}
+
+/** Urutkan per tanggal dan ringkas menjadi titik-titik perubahan harga. */
+function ringkasRiwayat(rows, namaN) {
+    const perTgl = new Map();
+    for (const r of rows) {
+        const list = perTgl.get(r.tgl) || []; list.push(r); perTgl.set(r.tgl, list);
+    }
+    const titik = [];
+    for (const [tgl, list] of [...perTgl.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+        // beberapa harga di tanggal yang sama (varian dengan kode sama): pilih yang namanya sama
+        const harga = [...new Set(list.map(r => r.harga))];
+        const pilih = harga.length === 1 ? list[0] : (list.find(r => r._n === namaN) || list[0]);
+        titik.push({ tgl, harga: pilih.harga });
+    }
+    // buang titik yang harganya sama dengan sebelumnya (harga tetap, hanya dicetak ulang)
+    return titik.filter((t, i) => i === 0 || t.harga !== titik[i - 1].harga);
+}
+
+const rupiahRingkas = n => n >= 1e6 ? (n / 1e6).toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' jt'
+    : n >= 1e3 ? (n / 1e3).toLocaleString('id-ID', { maximumFractionDigits: 1 }) + ' rb' : String(n);
+
+function niceTicks(min, max, count) {
+    const span = max - min || max || 1;
+    const raw = span / count, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+    const lo = Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
+    const ticks = []; for (let v = lo; v <= hi + step / 2; v += step) ticks.push(v);
+    return ticks;
+}
+
+/** Grafik garis bertangga (harga tetap sampai berubah). Satu seri, judul panel sudah menamainya. */
+function gambarGrafik(wrap, titik) {
+    const today = hariIni();
+    const pts = titik.filter(t => t.tgl);
+    if (pts.length < 2) { wrap.remove(); return; }
+    const W = Math.max(280, wrap.clientWidth), H = 190;
+    const m = { l: 58, r: 14, t: 14, b: 28 };
+    const ms = d => Date.parse(d + 'T00:00:00Z');
+    const x0 = ms(pts[0].tgl), lastT = pts[pts.length - 1].tgl;
+    const x1 = Math.max(ms(lastT > today ? lastT : today), x0 + 864e5 * 30);
+    const ys = pts.map(p => p.harga);
+    const ticks = niceTicks(Math.min(...ys) * 0.92, Math.max(...ys) * 1.04, 3);
+    const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const sx = t => m.l + (t - x0) / (x1 - x0) * (W - m.l - m.r);
+    const sy = v => m.t + (1 - (v - y0) / (y1 - y0 || 1)) * (H - m.t - m.b);
+
+    let d = '';
+    pts.forEach((p, i) => {
+        const x = sx(ms(p.tgl)), y = sy(p.harga);
+        d += i === 0 ? `M${x},${y}` : `H${x}V${y}`;
+    });
+    d += `H${sx(x1)}`;
+    const years = [];
+    for (let y = new Date(x0).getUTCFullYear() + 1; y <= new Date(x1).getUTCFullYear(); y++) years.push(y);
+    const step = Math.ceil(years.length / Math.max(1, Math.floor((W - m.l - m.r) / 56)));
+    const xLabels = years.length ? years.filter((_, i) => i % step === 0).map(y => ({ x: sx(Date.UTC(y, 0, 1)), t: String(y) }))
+        : [{ x: sx(x0), t: formatTanggal(pts[0].tgl, true).slice(3) }];
+
+    wrap.innerHTML = `
+    <svg width="${W}" height="${H}" role="img" aria-label="Grafik riwayat harga" class="block overflow-visible select-none touch-none">
+        ${ticks.map(v => `<line class="chart-grid" x1="${m.l}" x2="${W - m.r}" y1="${sy(v)}" y2="${sy(v)}" stroke-width="1"/>
+            <text class="chart-axis" x="${m.l - 8}" y="${sy(v) + 4}" text-anchor="end" font-size="11">${rupiahRingkas(v)}</text>`).join('')}
+        ${xLabels.map(l => `<text class="chart-axis" x="${l.x}" y="${H - 8}" text-anchor="middle" font-size="11">${l.t}</text>`).join('')}
+        <line id="rwCross" class="chart-cross" y1="${m.t}" y2="${H - m.b}" stroke-width="1" visibility="hidden"/>
+        <path class="chart-line" d="${d}" fill="none" stroke-width="2" stroke-linejoin="round"/>
+        ${pts.map(p => `<circle class="chart-dot" cx="${sx(ms(p.tgl))}" cy="${sy(p.harga)}" r="4.5" stroke-width="2" ${p.tgl > today ? 'fill-opacity="0.35"' : ''}/>`).join('')}
+        <rect x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H}" fill="transparent" id="rwHit"/>
+    </svg>
+    <div id="rwTip" class="pointer-events-none absolute hidden -translate-x-1/2 -translate-y-full rounded-lg bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-2.5 py-1.5 text-xs shadow-lg whitespace-nowrap">
+        <b id="rwTipV" class="block text-sm"></b><span id="rwTipT" class="opacity-70"></span>
+    </div>`;
+    const svg = wrap.querySelector('svg'), cross = wrap.querySelector('#rwCross'), tip = wrap.querySelector('#rwTip');
+    const xs = pts.map(p => sx(ms(p.tgl)));
+    const show = clientX => {
+        const bx = clientX - svg.getBoundingClientRect().left;
+        let i = 0; xs.forEach((x, j) => { if (Math.abs(x - bx) < Math.abs(xs[i] - bx)) i = j; });
+        cross.setAttribute('x1', xs[i]); cross.setAttribute('x2', xs[i]); cross.setAttribute('visibility', 'visible');
+        tip.style.left = Math.min(Math.max(xs[i], 70), W - 70) + 'px';
+        tip.style.top = (sy(pts[i].harga) - 10) + 'px';
+        wrap.querySelector('#rwTipV').textContent = 'Rp ' + rupiah(pts[i].harga);
+        wrap.querySelector('#rwTipT').textContent = (pts[i].tgl > today ? 'mulai ' : 'sejak ') + formatTanggal(pts[i].tgl, true);
+        tip.classList.remove('hidden');
+    };
+    const hide = () => { cross.setAttribute('visibility', 'hidden'); tip.classList.add('hidden'); };
+    svg.addEventListener('pointermove', e => show(e.clientX));
+    svg.addEventListener('pointerdown', e => show(e.clientX));
+    svg.addEventListener('pointerleave', hide);
+}
+
+async function bukaRiwayat(ds) {
+    const dlg = $('riwayat');
+    $('rwKode').textContent = ds.kode;
+    $('rwNama').textContent = `${ds.nama} · ${ds.merek}`;
+    $('rwBody').innerHTML = '<div class="py-10 text-center text-sm text-slate-400">Memuat riwayat harga…</div>';
+    if (!dlg.open) dlg.showModal();
+
+    const idx = await getRiwayatIndex();
+    const titik = ringkasRiwayat(idx.get(ds.merek + '|' + ds.k) || [], ds.n);
+    const today = hariIni();
+    if (!titik.length) { $('rwBody').innerHTML = '<p class="text-sm text-slate-500">Belum ada riwayat untuk barang ini.</p>'; return; }
+
+    const lalu = titik.filter(t => !t.tgl || t.tgl <= today);
+    const sekarang = lalu[lalu.length - 1] || titik[0];
+    const pertama = titik[0];
+    const pct = (a, b) => (b - a) / a * 100;
+    const fmtPct = v => (v > 0 ? '+' : '') + v.toLocaleString('id-ID', { maximumFractionDigits: 1 }) + '%';
+    const totalPct = sekarang !== pertama ? pct(pertama.harga, sekarang.harga) : 0;
+
+    const baris = titik.map((t, i) => {
+        const prev = titik[i - 1];
+        const p = prev ? pct(prev.harga, t.harga) : null;
+        const masaDepan = t.tgl && t.tgl > today;
+        const aktif = t === sekarang;
+        return `
+        <tr class="${aktif ? 'bg-blue-50/70 dark:bg-blue-500/10' : ''}">
+            <td class="py-2.5 pl-3 pr-2 whitespace-nowrap">${t.tgl ? formatTanggal(t.tgl, true) : '<span class="text-slate-400">tanpa tanggal</span>'}
+                ${aktif ? '<span class="block sm:inline sm:ml-1.5 text-[10px] font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300">berlaku</span>' : ''}
+                ${masaDepan ? '<span class="block sm:inline sm:ml-1.5 text-[10px] font-bold uppercase tracking-wide text-purple-700 dark:text-purple-300">akan datang</span>' : ''}</td>
+            <td class="py-2.5 px-2 text-right font-semibold tabular-nums whitespace-nowrap">Rp ${rupiah(t.harga)}</td>
+            <td class="py-2.5 pl-2 pr-3 text-right tabular-nums whitespace-nowrap text-xs">${p == null ? '<span class="text-slate-400">awal tercatat</span>'
+                : `<span class="${p > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-emerald-700 dark:text-emerald-300'}">${p > 0 ? '▲' : '▼'} ${fmtPct(p)}</span>`}</td>
+        </tr>`;
+    }).reverse().join('');
+
+    $('rwBody').innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-5">
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Harga sekarang</div>
+                <div class="text-lg font-extrabold">Rp ${rupiah(sekarang.harga)}</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Perubahan harga</div>
+                <div class="text-lg font-extrabold">${titik.length - 1}×</div>
+            </div>
+            <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 p-3 col-span-2 sm:col-span-1">
+                <div class="text-[11px] text-slate-500 dark:text-slate-400">Sejak ${pertama.tgl ? formatTanggal(pertama.tgl, true) : 'awal tercatat'}</div>
+                <div class="text-lg font-extrabold ${totalPct > 0 ? 'text-rose-700 dark:text-rose-300' : totalPct < 0 ? 'text-emerald-700 dark:text-emerald-300' : ''}">${totalPct ? (totalPct > 0 ? '▲ ' : '▼ ') + fmtPct(totalPct) : 'tetap'}</div>
+            </div>
+        </div>
+        <div id="rwChart" class="relative mb-5"></div>
+        <table class="w-full text-sm">
+            <thead><tr class="text-[11px] uppercase tracking-wide text-slate-400 border-b border-slate-200 dark:border-slate-800">
+                <th class="text-left font-semibold py-2 pl-3">Berlaku</th><th class="text-right font-semibold py-2 px-2">HET</th><th class="text-right font-semibold py-2 pr-3">Ubah</th></tr></thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-slate-800">${baris}</tbody>
+        </table>
+        ${titik.length === 1 ? '<p class="mt-4 text-xs text-slate-400">Belum ada perubahan harga yang tercatat untuk barang ini.</p>' : ''}
+        <p class="mt-4 text-[11px] text-slate-400">Riwayat disusun dari daftar harga yang pernah diimpor ke toko.info.</p>`;
+    gambarGrafik($('rwChart'), titik);
+}
+
+$('rwClose').addEventListener('click', () => $('riwayat').close());
+$('riwayat').addEventListener('click', e => { if (e.target === $('riwayat')) $('riwayat').close(); });
 
 // ================= CETAK DOT MATRIX =================
 // Teks polos lebar tetap (80 / 136 kolom), dipotong per halaman sendiri supaya pas
