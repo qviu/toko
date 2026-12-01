@@ -553,6 +553,8 @@ function buildItems(t) {
             const jenis = $('kJenis').value;
             if (jenis === 'persen') { diskon = parsePersen(mentah); harga = 0; }
             else if (jenis === 'rata') { diskon = parsePersen($('kRata').value); harga = 0; }
+            // campuran: baris tanpa harga khusus memakai diskon % dari HET (mis. HET baru belum diterima)
+            else if (!harga && t.kolomPersen >= 0) diskon = parsePersen(r[t.kolomPersen]);
         }
         const kodeOk = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && !RX.kode.test(kode);
         const ok = kodeOk && (harga > 0 || diskon > 0);
@@ -562,6 +564,7 @@ function buildItems(t) {
             if (k.merek >= 0 && clean(ambil(k.merek))) ekstra.merek = clean(ambil(k.merek)).toUpperCase();
             if (k.kodeSup >= 0 && clean(ambil(k.kodeSup))) ekstra.kodeSupplier = clean(ambil(k.kodeSup)).toUpperCase();
             if (k.normal >= 0 && parsePrice(ambil(k.normal))) ekstra.normal = parsePrice(ambil(k.normal));
+            if (k.catatan >= 0 && clean(ambil(k.catatan))) ekstra.catatan = clean(ambil(k.catatan));
             if (k.qty >= 0 && ambil(k.qty) !== '') { const q = parseInt(String(ambil(k.qty)).replace(/[^0-9]/g, ''), 10); if (q >= 0) ekstra.qty = q; }
         }
         if (ok) items.push({ kode, nama, harga, ...(diskon ? { diskon } : {}), ...ekstra, berlaku, _src: t.idx, _row: i });
@@ -676,6 +679,7 @@ function kolomKampanye(t) {
         kodeSup: cari(/(kode\s*supplier|supplier\s*code|item\s*code|kode\s*item)/i),
         normal: cari(/(harga\s*normal|normal|sales|list\s*price|price\s*list|pricelist|harga\s*jual)/i),
         qty: cari(/^(qty|stok|stock|jumlah|inv\.?\s*qty|avail)/i),
+        catatan: cari(/^(catatan|keterangan|ket\.?|note|notes|remark)$/i),
     };
 }
 
@@ -692,6 +696,7 @@ function bangunUlang() {
             }
             t.map.harga = $('kJenis').value === 'persen' && persen >= 0 ? persen : t.mapAsli.harga;
             t.kolomK = kolomKampanye(t);
+            t.kolomPersen = t.map.harga === persen ? -1 : persen;
         } else t.map.harga = t.mapAsli.harga;
         buildItems(t); t.include = t.items.length > 0;
     }
@@ -958,7 +963,9 @@ function muatAktif(slug) {
                 if (tgl > today) continue;
                 const harga = parsePrice(it.harga ?? it.Harga ?? it.HARGA);
                 const lama = map.get(kode);
-                if (!lama || tgl >= lama.tgl)                                   // file diurutkan: yang lebih baru menang
+                // file diurutkan: yang lebih baru menang; HET resmi selalu mengalahkan harga normal distributor
+                const resmiBaru = (it.sumber || '') !== 'distributor', resmiLama = lama && lama.sumber !== 'distributor';
+                if (!lama || (resmiBaru && !resmiLama) || (resmiBaru === resmiLama && tgl >= lama.tgl))
                     map.set(kode, { harga, tgl, kode: clean(it.kode || it.Kode || it.KODE), nama: clean(it.nama || it.Nama || it.deskripsi || ''),
                         status: it.status || '', pengganti: it.pengganti || '', catatan: it.catatan || '', sumber: it.sumber || '' });
             }
@@ -1148,7 +1155,7 @@ async function simpanKampanye(lewatGithub) {
             items: itemsFile().map(i => ({ kode: i.kode, nama: i.nama, ...(i.diskon ? { diskon: i.diskon } : { harga: i.harga }),
                 ...(i.merek && i.merek !== merekNama() ? { merek: i.merek } : {}),
                 ...(i.kodeSupplier && i.kodeSupplier !== i.kode ? { kodeSupplier: i.kodeSupplier } : {}),
-                ...(i.normal ? { normal: i.normal } : {}), ...(i.qty != null ? { qty: i.qty } : {}) })),
+                ...(i.normal ? { normal: i.normal } : {}), ...(i.qty != null ? { qty: i.qty } : {}), ...(i.catatan ? { catatan: i.catatan } : {}) })),
         };
         if (lama >= 0) data.kampanye[lama] = k; else data.kampanye.push(k);
         isiDaftarSupplier(data);
