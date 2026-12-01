@@ -44,7 +44,7 @@ Saat menyimpan **Daftar lengkap**, kode yang ada di daftar aktif tapi tidak ada 
 
 ### Barang dengan harga normal distributor (belum ada di daftar HET resmi)
 
-Barang yang belum punya daftar HET resmi (mis. dari daftar kampanye distributor) bisa ditambahkan dengan **harga normal distributor**. Caranya: buat file `data/YYMMDD_merek.update.json` yang item-nya memiliki `"sumber": "distributor"`. Di halaman cek harga, barang ini berlabel "Harga normal" dengan keterangan "Harga normal distributor · belum ada di daftar HET resmi". Chip merek yang hanya punya daftar seperti ini ditandai "sebagian". Saat daftar HET resmi merek itu diimpor sebagai daftar lengkap, barang yang ada di daftar resmi memakai HET; yang tidak ada tetap dibawa dengan harga distributornya.
+Barang yang belum punya daftar HET resmi (mis. dari daftar kampanye distributor) bisa ditambahkan dengan **harga normal distributor**. Caranya: buat file `data/YYMMDD_merek.update.json` yang item-nya memiliki `"sumber": "distributor"`. Di halaman cek harga, barang ini berlabel "Harga normal" dengan keterangan "Harga normal distributor · belum ada di daftar HET resmi". Chip merek yang hanya punya daftar seperti ini ditandai "sebagian". Kalau satu barang punya HET resmi dan harga normal distributor sekaligus, **yang lebih tinggi yang dipakai** (sama tinggi: HET resmi). Di dalam masing-masing sumber, tanggal berlaku terbaru tetap yang menentukan. Saat daftar HET resmi merek itu diimpor sebagai daftar lengkap, barang yang tidak ada di daftar resmi tetap dibawa dengan harga distributornya.
 
 ### Tanggal berlaku per barang
 

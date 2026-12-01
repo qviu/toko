@@ -254,27 +254,37 @@ function pilihHargaAktif(items) {
         const g = grup.get(key);
         if (g) g.push(it); else grup.set(key, [it]);
     }
-    const hasil = [];
-    for (let rows of grup.values()) {
-        if (rows.length === 1) { hasil.push(rows[0]); continue; }
-        // harga normal distributor hanya pengganti sementara: begitu ada HET resmi, HET resmi yang dipakai
-        const resmi = rows.filter(r => r.sumber !== 'distributor');
-        if (resmi.length && resmi.length < rows.length) rows = resmi;
-        if (rows.length === 1) { hasil.push(rows[0]); continue; }
+
+    /** Baris yang berlaku hari ini (berdasarkan tanggal) dari satu sumber, lengkap dengan harga berikutnya. */
+    const pilihPerTanggal = rows => {
+        if (rows.length === 1) return [{ ...rows[0] }];
         const tanggal = [...new Set(rows.map(r => r._tgl))].sort();
-        if (tanggal.length === 1) { hasil.push(...dariFileTerbaru(rows)); continue; }
+        if (tanggal.length === 1) return dariFileTerbaru(rows).map(r => ({ ...r }));
         const lalu = tanggal.filter(t => !t || t <= today);
         const nanti = tanggal.filter(t => t && t > today);
         const tAktif = lalu.length ? lalu[lalu.length - 1] : nanti[0];
-        const aktif = dariFileTerbaru(rows.filter(r => r._tgl === tAktif));
+        const aktif = dariFileTerbaru(rows.filter(r => r._tgl === tAktif)).map(r => ({ ...r }));
         const tNext = nanti.find(t => t > tAktif);
         const next = tNext ? dariFileTerbaru(rows.filter(r => r._tgl === tNext)) : [];
         for (const a of aktif) {
             if (!lalu.length) a._belum = true;                         // semua tanggal masih di masa depan
             const n = next.length === 1 ? next[0] : next.find(x => x._n === a._n);
             if (n) a._next = { harga: n.harga, berlaku: n.berlaku };
-            hasil.push(a);
         }
+        return aktif;
+    };
+
+    const hasil = [];
+    for (const rows of grup.values()) {
+        if (rows.length === 1) { hasil.push(rows[0]); continue; }
+        // HET resmi dan harga normal distributor dipilih masing-masing per tanggal,
+        // lalu yang HARGANYA LEBIH TINGGI yang dipakai (sama tinggi: HET resmi).
+        const resmi = rows.filter(r => r.sumber !== 'distributor');
+        const dist = rows.filter(r => r.sumber === 'distributor');
+        if (!resmi.length || !dist.length) { hasil.push(...pilihPerTanggal(rows)); continue; }
+        const a = pilihPerTanggal(resmi), d = pilihPerTanggal(dist);
+        const maks = list => Math.max(...list.map(r => r.harga || 0));
+        if (maks(d) > maks(a)) { d.forEach(x => x._adaResmi = true); hasil.push(...d); } else hasil.push(...a);
     }
     return hasil;
 }
@@ -384,7 +394,7 @@ function cardHTML(b, i) {
         </div>
         <h3 class="mt-1.5 text-[15px] font-semibold leading-snug text-slate-800 dark:text-slate-100">${esc(b.nama)}</h3>
         ${statusHTML(b)}
-        ${b.sumber === 'distributor' ? `<div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Harga normal distributor · belum ada di daftar HET resmi</div>` : ''}
+        ${b.sumber === 'distributor' ? `<div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">${b._adaResmi ? 'Harga normal distributor (lebih tinggi dari HET resmi)' : 'Harga normal distributor · belum ada di daftar HET resmi'}</div>` : ''}
         ${kampanyeHTML(b)}
         <div class="mt-auto pt-5 flex items-end justify-between gap-3">
             ${b.harga ? `
@@ -955,7 +965,7 @@ function kampanyeHTML(b) {
             <div class="opacity-90 mt-0.5">${esc(k.nama)}${e.it.kodeSupplier ? ` · kode supplier <span class="font-mono">${esc(e.it.kodeSupplier)}</span>` : ''}</div>
             <div class="mt-1 text-base font-extrabold">${net ? 'Rp ' + rupiah(net) : ''}${pct ? ` <span class="text-xs font-semibold">(−${pct.toLocaleString('id-ID')}%)</span>` : ''}</div>
             <div class="opacity-80">${e.nanti ? 'Mulai ' + formatTanggal(k.mulai, true) + ' · ' : ''}s/d ${formatTanggal(k.selesai, true)}${k.catatan ? ' · ' + esc(k.catatan) : ''}</div>
-            ${e.it.diskon && !e.it.harga ? `<div class="opacity-80">Diskon ${e.it.diskon.toLocaleString('id-ID')}% dari ${!b.harga ? 'harga normal supplier' : b.sumber === 'distributor' ? '<b>harga normal distributor (belum HET resmi)</b>' : 'HET'} Rp ${rupiah(e.dasar)}${b.harga && b._tgl ? ' · berlaku ' + formatTanggal(b._tgl, true) : ''}</div>` : ''}
+            ${e.it.diskon && !e.it.harga ? `<div class="opacity-80">Diskon ${e.it.diskon.toLocaleString('id-ID')}% dari ${!b.harga ? 'harga normal supplier' : b.sumber === 'distributor' ? (b._adaResmi ? 'harga normal distributor (lebih tinggi dari HET resmi)' : '<b>harga normal distributor (belum HET resmi)</b>') : 'HET'} Rp ${rupiah(e.dasar)}${b.harga && b._tgl ? ' · berlaku ' + formatTanggal(b._tgl, true) : ''}</div>` : ''}
             ${e.it.catatan ? `<div class="mt-1 font-semibold">⚠ ${esc(e.it.catatan)}</div>` : ''}
             ${(!b.harga && e.it.normal) || e.it.qty != null ? `<div class="opacity-80">${!b.harga && e.it.normal ? `Harga normal supplier Rp ${rupiah(e.it.normal)}` : ''}${!b.harga && e.it.normal && e.it.qty != null ? ' · ' : ''}${e.it.qty != null ? `Qty ${rupiah(e.it.qty)}` : ''}</div>` : ''}
         </button>`;

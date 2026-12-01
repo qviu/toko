@@ -963,9 +963,9 @@ function muatAktif(slug) {
                 if (tgl > today) continue;
                 const harga = parsePrice(it.harga ?? it.Harga ?? it.HARGA);
                 const lama = map.get(kode);
-                // file diurutkan: yang lebih baru menang; HET resmi selalu mengalahkan harga normal distributor
+                // sumber sama: file/tanggal lebih baru menang; HET resmi vs harga distributor: yang lebih tinggi menang
                 const resmiBaru = (it.sumber || '') !== 'distributor', resmiLama = lama && lama.sumber !== 'distributor';
-                if (!lama || (resmiBaru && !resmiLama) || (resmiBaru === resmiLama && tgl >= lama.tgl))
+                if (!lama || (resmiBaru === resmiLama ? tgl >= lama.tgl : harga > lama.harga || (harga === lama.harga && resmiBaru)))
                     map.set(kode, { harga, tgl, kode: clean(it.kode || it.Kode || it.KODE), nama: clean(it.nama || it.Nama || it.deskripsi || ''),
                         status: it.status || '', pengganti: it.pengganti || '', catatan: it.catatan || '', sumber: it.sumber || '' });
             }
