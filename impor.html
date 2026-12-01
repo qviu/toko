@@ -225,7 +225,13 @@ function fmt(n) { return new Intl.NumberFormat('id-ID').format(n); }
 
 /** Ubah teks harga ("Rp 1.250.000", "1,250,000.00", 125000) menjadi angka bulat. 0 kalau bukan harga. */
 function parsePrice(v) {
-    if (typeof v === 'number') return isFinite(v) && v > 0 ? Math.round(v) : 0;
+    if (typeof v === 'number') {
+        if (!isFinite(v) || v <= 0) return 0;
+        // angka berkoma hasil hitungan (mis. harga sebelum PPN x 1,11 = 600.000,84):
+        // kalau hanya selisih <= Rp 2 dari kelipatan 100, itulah HET sebenarnya
+        if (v % 1) { const r100 = Math.round(v / 100) * 100; if (Math.abs(v - r100) <= 2) return r100; }
+        return Math.round(v);
+    }
     let s = String(v ?? '').replace(/rp\.?/ig, '').replace(/idr/ig, '').replace(/[\s ]/g, '');
     if (!/^\d[\d.,]*$/.test(s)) return 0;
     // buang desimal ",00" / ".00" di belakang
