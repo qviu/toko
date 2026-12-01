@@ -707,7 +707,9 @@ function barisLanjutan(base) {
         if (ada.has(k)) continue;
         const kt = ket.get(k);
         const st = kt ? { status: kt.status, pengganti: kt.pengganti, catatan: kt.catatan }
-            : a.status ? { status: a.status, pengganti: a.pengganti, catatan: a.catatan } : { status: 'tidak-ada-stok-baru' };
+            : a.status ? { status: a.status, pengganti: a.pengganti, catatan: a.catatan }
+            : a.sumber === 'distributor' ? { sumber: 'distributor' }     // harga distributor (bukan HET resmi): bawa apa adanya
+            : { status: 'tidak-ada-stok-baru' };
         out.push({ kode: a.kode, nama: a.nama, harga: a.harga, berlaku: a.tgl, ...st, _carry: 'aktif' });
         ada.add(k);
     }
@@ -721,7 +723,7 @@ function barisLanjutan(base) {
     return out;
 }
 
-const LABEL_STATUS = { 'tidak-ada-stok-baru': 'Tidak ada stok baru di Indonesia', discontinue: 'Discontinue', diganti: 'Diganti', dihapus: 'Dihapus' };
+const LABEL_STATUS = { 'tidak-ada-stok-baru': 'Tidak ada stok baru di Indonesia', discontinue: 'Discontinue', diganti: 'Diganti', dihapus: 'Dihapus', distributor: 'Harga distributor (tetap dibawa)' };
 
 // ---------- tampilan ----------
 function renderTabs() {
@@ -794,7 +796,7 @@ function renderPreview() {
             (!bd ? ' · isi merek untuk membandingkan dengan HET' : '') + '</div>';
     }
     const lanjut = items.filter(i => i._carry);
-    const hitungStatus = list => { const c = {}; list.forEach(i => c[i.status] = (c[i.status] || 0) + 1); return c; };
+    const hitungStatus = list => { const c = {}; list.forEach(i => { const k = i.status || (i.sumber === 'distributor' ? 'distributor' : 'lain'); c[k] = (c[k] || 0) + 1; }); return c; };
     const ringkasStatus = list => Object.entries(hitungStatus(list)).map(([k, n]) => `${fmt(n)} ${LABEL_STATUS[k] || k}`).join(', ');
     const dariAktif = lanjut.filter(i => i._carry === 'aktif'), dariKet = lanjut.filter(i => i._carry !== 'aktif');
     const chip = (n, label, cls) => `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${fmt(n)} ${label}</span>`;
@@ -956,7 +958,7 @@ function muatAktif(slug) {
                 const lama = map.get(kode);
                 if (!lama || tgl >= lama.tgl)                                   // file diurutkan: yang lebih baru menang
                     map.set(kode, { harga, tgl, kode: clean(it.kode || it.Kode || it.KODE), nama: clean(it.nama || it.Nama || it.deskripsi || ''),
-                        status: it.status || '', pengganti: it.pengganti || '', catatan: it.catatan || '' });
+                        status: it.status || '', pengganti: it.pengganti || '', catatan: it.catatan || '', sumber: it.sumber || '' });
             }
         }
         return { files, map };
@@ -1038,8 +1040,9 @@ function buildJson() {
     // tanggal per barang hanya ditulis kalau ada yang berbeda dari tanggal daftar
     const def = $('tanggal').value;
     const perBaris = items.some(i => i.berlaku && i.berlaku !== def);
-    return '[\n' + items.map(({ kode, nama, harga, berlaku, status, pengganti, catatan }) => {
+    return '[\n' + items.map(({ kode, nama, harga, berlaku, status, pengganti, catatan, sumber }) => {
         const o = perBaris ? { kode, nama, harga, berlaku: berlaku || def } : { kode, nama, harga };
+        if (sumber) o.sumber = sumber;
         if (status) { o.status = status; if (pengganti) o.pengganti = pengganti; if (catatan) o.catatan = catatan; }
         return JSON.stringify(o);
     }).join(',\n') + '\n]\n';

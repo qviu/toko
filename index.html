@@ -206,7 +206,8 @@ async function muatFile(fileName, opsi = {}) {
         // tanggal berlaku per baris (kalau ada) mengalahkan tanggal di nama file
         const tgl = parseTanggal(item.berlaku ?? item.Berlaku ?? item.tanggal ?? item.tgl) || meta.iso;
         return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _src: fileName, _k: normalizeText(kode), _n: normalizeText(nama),
-            status: item.status || '', pengganti: item.pengganti || '', catatan: item.catatan || '' };
+            status: item.status || '', pengganti: item.pengganti || '', catatan: item.catatan || '',
+            sumber: item.sumber || '' };
     });
     if (!opsi.arsip) katalogMeta.push({ ...meta, jumlah: items.length });
     return items;
@@ -279,9 +280,9 @@ function renderKatalogInfo(data) {
     // satu chip per merek: tanggal daftar terbaru (daftar lengkap atau update) + jumlah update
     const perMerek = {};
     for (const m of katalogMeta) {
-        const g = perMerek[m.merek] ||= { merek: m.merek, iso: '', update: 0 };
+        const g = perMerek[m.merek] ||= { merek: m.merek, iso: '', update: 0, lengkap: false };
         if (m.iso > g.iso) g.iso = m.iso;
-        if (m.update) g.update++;
+        if (m.update) g.update++; else g.lengkap = true;
     }
     const merek = Object.values(perMerek).sort((a, b) => a.merek.localeCompare(b.merek));
     $('catalogInfo').innerHTML = `<b class="text-white">${rupiah(data.length)}</b> barang dari <b class="text-white">${merek.length}</b> merek. Ketik kode part atau nama barang, satu per baris.`;
@@ -290,7 +291,7 @@ function renderKatalogInfo(data) {
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <b class="font-semibold tracking-wide">${esc(m.merek)}</b>
             <span class="text-slate-400">${esc(formatTanggal(m.iso))}</span>
-            ${m.update ? `<span class="text-blue-300">+${m.update} update</span>` : ''}
+            ${!m.lengkap ? `<span class="text-slate-500">sebagian</span>` : m.update ? `<span class="text-blue-300">+${m.update} update</span>` : ''}
         </span>`).join('');
 }
 
@@ -379,11 +380,12 @@ function cardHTML(b, i) {
         </div>
         <h3 class="mt-1.5 text-[15px] font-semibold leading-snug text-slate-800 dark:text-slate-100">${esc(b.nama)}</h3>
         ${statusHTML(b)}
+        ${b.sumber === 'distributor' ? `<div class="mt-2 text-[11px] text-slate-500 dark:text-slate-400">Harga normal distributor · belum ada di daftar HET resmi</div>` : ''}
         ${kampanyeHTML(b)}
         <div class="mt-auto pt-5 flex items-end justify-between gap-3">
             ${b.harga ? `
             <button type="button" data-copy="${b.harga}" title="Salin harga" class="copy text-left">
-                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">${b.status ? 'HET terakhir' : 'HET'}</span>
+                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">${b.status ? 'HET terakhir' : b.sumber === 'distributor' ? 'Harga normal' : 'HET'}</span>
                 <span class="text-2xl font-extrabold tracking-tight ${b.status ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
             </button>
             <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>`

@@ -42,6 +42,10 @@ Saat menyimpan **Daftar lengkap**, kode yang ada di daftar aktif tapi tidak ada 
 - Fitur ini bisa dimatikan lewat centang "Kode yang tidak ada lagi di file ini tetap ditampilkan…" di langkah 4.
 - Di JSON, barang ini punya field tambahan `status` (`tidak-ada-stok-baru` / `discontinue` / `diganti` / `dihapus`), dan bisa juga `pengganti` serta `catatan`.
 
+### Barang dengan harga normal distributor (belum ada di daftar HET resmi)
+
+Barang yang belum punya daftar HET resmi (mis. dari daftar kampanye distributor) bisa ditambahkan dengan **harga normal distributor**. Caranya: buat file `data/YYMMDD_merek.update.json` yang item-nya memiliki `"sumber": "distributor"`. Di halaman cek harga, barang ini berlabel "Harga normal" dengan keterangan "Harga normal distributor · belum ada di daftar HET resmi". Chip merek yang hanya punya daftar seperti ini ditandai "sebagian". Saat daftar HET resmi merek itu diimpor sebagai daftar lengkap, barang yang ada di daftar resmi memakai HET; yang tidak ada tetap dibawa dengan harga distributornya.
+
 ### Tanggal berlaku per barang
 
 Kalau supplier mencantumkan tanggal berlaku di setiap baris (mis. barang "Keep Price" masih bertanggal lama, barang "Revise Price" bertanggal baru), kolom itu dideteksi otomatis sebagai **Kolom TANGGAL BERLAKU**. Format yang dikenali antara lain `01.04.2026`, `01/04/26`, `2026-04-01`, `1 Apr 2026`, dan tanggal asli Excel.
