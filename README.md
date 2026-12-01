@@ -13,6 +13,18 @@
    - **Langsung ke GitHub**: file `data/YYMMDD_merek.json` dibuat dan `data/files.json` diperbarui otomatis. Situs akan ter-update dalam 1–2 menit.
    - **Unduh**: unduh 2 file lalu upload manual ke folder `data/` di GitHub.
 
+### Daftar lengkap vs update sebagian
+
+Di langkah 4 ada tiga pilihan. Halaman impor memilih otomatis berdasarkan perbandingan dengan daftar aktif merek itu:
+
+| Pilihan | Kapan | Yang terjadi |
+|---|---|---|
+| **Daftar lengkap** | Supplier mengirim seluruh daftar HET | Menjadi daftar aktif. Daftar lama beserta semua file update-nya dipindah ke riwayat. |
+| **Update sebagian** | Supplier hanya mengirim barang yang berubah/baru (dipilih otomatis kalau isinya < 60% dari daftar aktif) | Disimpan sebagai `YYMMDD_merek.update.json` di samping daftar lengkap. Kode yang ada di file update memakai harga baru mulai tanggalnya; kode lain tetap dari daftar lengkap. |
+| **Arsip riwayat** | Daftar lama, untuk memperpanjang riwayat | Hanya ditambahkan ke `riwayat.json`. |
+
+Pratinjau menampilkan perbandingan dengan daftar aktif (naik / turun / tetap / kode baru) dan kolom **Harga lama**. Kalau "Daftar lengkap" dipilih untuk file yang ternyata tidak lengkap, halaman impor memperingatkan berapa kode yang akan hilang dari pencarian.
+
 ### Tanggal berlaku per barang
 
 Kalau supplier mencantumkan tanggal berlaku di setiap baris (mis. barang "Keep Price" masih bertanggal lama, barang "Revise Price" bertanggal baru), kolom itu dideteksi otomatis sebagai **Kolom TANGGAL BERLAKU**. Format yang dikenali antara lain `01.04.2026`, `01/04/26`, `2026-04-01`, `1 Apr 2026`, dan tanggal asli Excel.
@@ -51,7 +63,7 @@ File disimpan sebagai `data/YYMMDD_merek.json` dan dicatat di `riwayat.json`. Da
 
 - Semua proses berjalan di browser; file supplier tidak dikirim ke server mana pun (kecuali hasil JSON saat disimpan ke GitHub).
 - OCR foto paling akurat untuk foto lurus, terang, dan tajam. Kalau supplier punya versi Excel/PDF asli, pakai itu.
-- Format JSON: `[{"kode": "...", "nama": "...", "harga": 123000, "berlaku": "2026-04-01"}]` (`berlaku` opsional; kalau tidak ada, tanggal diambil dari nama file `YYMMDD_merek.json`).
+- Format JSON: `[{"kode": "...", "nama": "...", "harga": 123000, "berlaku": "2026-04-01"}]` (`berlaku` opsional; kalau tidak ada, tanggal diambil dari nama file `YYMMDD_merek.json` atau `YYMMDD_merek.update.json`). Kalau satu kode muncul di beberapa file aktif, yang dipakai adalah tanggal berlaku terbaru yang sudah lewat; kalau tanggalnya sama, file yang lebih baru menang.
 
 ## Cetak ke printer dot matrix
 

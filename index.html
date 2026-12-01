@@ -146,7 +146,9 @@ function normalizeText(text) { return String(text || '').replace(/[^a-zA-Z0-9]/g
 function rupiah(n) { return new Intl.NumberFormat('id-ID').format(n); }
 
 function parseMetaDariNamaFile(fileName) {
-    const cleanName = fileName.replace('.json', '');
+    // "261201_daihatsu.update.json" = update sebagian untuk daftar DAIHATSU
+    const update = /\.update\.json$/i.test(fileName);
+    const cleanName = fileName.replace(/(\.update)?\.json$/i, '');
     const parts = cleanName.split('_');
     let iso = '';
     let namaMerek = cleanName.toUpperCase();
@@ -154,7 +156,7 @@ function parseMetaDariNamaFile(fileName) {
         namaMerek = parts.slice(1).join(' ').replace(/-/g, ' ').toUpperCase();
         if (/^\d{6}$/.test(parts[0])) iso = isoTanggal(parts[0].slice(0, 2), parts[0].slice(2, 4), parts[0].slice(4, 6));
     }
-    return { merek: namaMerek, iso, berlaku: formatTanggal(iso) };
+    return { merek: namaMerek, iso, berlaku: formatTanggal(iso), update };
 }
 
 async function muatFile(fileName, opsi = {}) {
@@ -171,7 +173,7 @@ async function muatFile(fileName, opsi = {}) {
         if (typeof hargaMentah === 'string') hargaMentah = hargaMentah.replace(/[^0-9]/g, '');
         // tanggal berlaku per baris (kalau ada) mengalahkan tanggal di nama file
         const tgl = parseTanggal(item.berlaku ?? item.Berlaku ?? item.tanggal ?? item.tgl) || meta.iso;
-        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _k: normalizeText(kode), _n: normalizeText(nama) };
+        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _src: fileName, _k: normalizeText(kode), _n: normalizeText(nama) };
     });
     if (!opsi.arsip) katalogMeta.push({ ...meta, jumlah: items.length });
     return items;
@@ -197,10 +199,19 @@ function getDataBarang() {
 
 /**
  * Satu kode bisa punya beberapa baris dengan tanggal berlaku berbeda (harga lama, harga baru,
- * atau harga yang baru berlaku bulan depan). Untuk tiap merek+kode, pilih baris dengan tanggal
- * terbaru yang sudah berlaku hari ini; harga dengan tanggal di masa depan dicatat sebagai "_next".
- * Baris dengan tanggal yang sama (mis. varian dengan kode sama) tetap ditampilkan semua.
+ * harga dari file update, atau harga yang baru berlaku bulan depan). Untuk tiap merek+kode, pilih
+ * baris dengan tanggal terbaru yang sudah berlaku hari ini; harga bertanggal masa depan dicatat
+ * sebagai "_next". Kalau tanggalnya sama tapi asal filenya berbeda, file yang lebih baru menang
+ * (nama file diawali YYMMDD, dan "x.update.json" diurutkan setelah "x.json").
+ * Baris bertanggal sama dari file yang sama (mis. varian dengan kode sama) tetap ditampilkan semua.
  */
+function urutFile(f) { f = f || ''; return /^\d{6}_/.test(f) ? f : '000000_' + f; }   // file tanpa tanggal = paling lama
+function dariFileTerbaru(rows) {
+    if (rows.length < 2) return rows;
+    const maxSrc = rows.reduce((m, r) => urutFile(r._src) > m ? urutFile(r._src) : m, '');
+    return rows.filter(r => urutFile(r._src) === maxSrc);
+}
+
 function pilihHargaAktif(items) {
     const today = hariIni();
     const grup = new Map();
@@ -213,13 +224,13 @@ function pilihHargaAktif(items) {
     for (const rows of grup.values()) {
         if (rows.length === 1) { hasil.push(rows[0]); continue; }
         const tanggal = [...new Set(rows.map(r => r._tgl))].sort();
-        if (tanggal.length === 1) { hasil.push(...rows); continue; }
+        if (tanggal.length === 1) { hasil.push(...dariFileTerbaru(rows)); continue; }
         const lalu = tanggal.filter(t => !t || t <= today);
         const nanti = tanggal.filter(t => t && t > today);
         const tAktif = lalu.length ? lalu[lalu.length - 1] : nanti[0];
-        const aktif = rows.filter(r => r._tgl === tAktif);
+        const aktif = dariFileTerbaru(rows.filter(r => r._tgl === tAktif));
         const tNext = nanti.find(t => t > tAktif);
-        const next = tNext ? rows.filter(r => r._tgl === tNext) : [];
+        const next = tNext ? dariFileTerbaru(rows.filter(r => r._tgl === tNext)) : [];
         for (const a of aktif) {
             if (!lalu.length) a._belum = true;                         // semua tanggal masih di masa depan
             const n = next.length === 1 ? next[0] : next.find(x => x._n === a._n);
@@ -232,12 +243,21 @@ function pilihHargaAktif(items) {
 
 function renderKatalogInfo(data) {
     if (!data.length) { $('catalogInfo').textContent = 'Katalog gagal dimuat. Coba muat ulang halaman.'; return; }
-    $('catalogInfo').innerHTML = `<b class="text-white">${rupiah(data.length)}</b> barang dari <b class="text-white">${katalogMeta.length}</b> daftar harga resmi. Ketik kode part atau nama barang, satu per baris.`;
-    $('brandChips').innerHTML = katalogMeta.sort((a, b) => a.merek.localeCompare(b.merek)).map(m => `
+    // satu chip per merek: tanggal daftar terbaru (daftar lengkap atau update) + jumlah update
+    const perMerek = {};
+    for (const m of katalogMeta) {
+        const g = perMerek[m.merek] ||= { merek: m.merek, iso: '', update: 0 };
+        if (m.iso > g.iso) g.iso = m.iso;
+        if (m.update) g.update++;
+    }
+    const merek = Object.values(perMerek).sort((a, b) => a.merek.localeCompare(b.merek));
+    $('catalogInfo').innerHTML = `<b class="text-white">${rupiah(data.length)}</b> barang dari <b class="text-white">${merek.length}</b> merek. Ketik kode part atau nama barang, satu per baris.`;
+    $('brandChips').innerHTML = merek.map(m => `
         <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 ring-1 ring-white/10 text-xs">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <b class="font-semibold tracking-wide">${esc(m.merek)}</b>
-            <span class="text-slate-400">${esc(m.berlaku)}</span>
+            <span class="text-slate-400">${esc(formatTanggal(m.iso))}</span>
+            ${m.update ? `<span class="text-blue-300">+${m.update} update</span>` : ''}
         </span>`).join('');
 }
 
@@ -465,7 +485,7 @@ function getRiwayatIndex() {
         for (const r of [...semuaBarisAktif, ...parts.flat()]) {
             const key = r.merek + '|' + r._k;
             const list = idx.get(key);
-            const row = { tgl: r._tgl || '', harga: r.harga, _n: r._n };
+            const row = { tgl: r._tgl || '', harga: r.harga, _n: r._n, _src: r._src };
             if (list) list.push(row); else idx.set(key, [row]);
         }
         return idx;
@@ -483,7 +503,8 @@ function ringkasRiwayat(rows, namaN) {
     for (const [tgl, list] of [...perTgl.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
         // beberapa harga di tanggal yang sama (varian dengan kode sama): pilih yang namanya sama
         const harga = [...new Set(list.map(r => r.harga))];
-        const pilih = harga.length === 1 ? list[0] : (list.find(r => r._n === namaN) || list[0]);
+        const terbaru = dariFileTerbaru(list);
+        const pilih = harga.length === 1 ? list[0] : (terbaru.find(r => r._n === namaN) || terbaru[0]);
         titik.push({ tgl, harga: pilih.harga });
     }
     // buang titik yang harganya sama dengan sebelumnya (harga tetap, hanya dicetak ulang)

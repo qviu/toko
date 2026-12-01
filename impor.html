@@ -101,7 +101,8 @@
     <!-- LANGKAH 3 -->
     <section id="step3" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
         <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">3</span>Pratinjau hasil</h2>
-        <div id="summary" class="text-sm mb-3"></div>
+        <div id="summary" class="text-sm mb-2"></div>
+        <div id="summaryBanding" class="text-sm mb-3"></div>
         <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Klik sel untuk memperbaiki (berguna untuk hasil OCR foto). Tampil maksimal 300 baris; semua baris tetap disimpan.</p>
         <div class="flex flex-wrap items-center gap-4 mb-2">
             <input id="filterPreview" placeholder="Cari di pratinjau…" class="w-full sm:w-72 p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg">
@@ -119,16 +120,21 @@
     <section id="step4" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
         <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">4</span>Simpan</h2>
         <div class="text-sm mb-3">Nama file: <code id="outName" class="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></code></div>
-        <div class="grid sm:grid-cols-2 gap-3 mb-4">
+        <div class="grid sm:grid-cols-3 gap-3 mb-2">
             <label class="flex gap-3 p-3 rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-blue-500 has-[:checked]:bg-blue-50/60 dark:has-[:checked]:bg-blue-500/10">
                 <input type="radio" name="mode" id="modeAktif" value="aktif" checked class="mt-1 w-4 h-4">
-                <span><b class="text-sm">Daftar harga terbaru</b><span class="block text-xs text-slate-500 dark:text-slate-400">Tampil di pencarian sebagai harga yang berlaku.</span></span>
+                <span><b class="text-sm">Daftar lengkap</b><span class="block text-xs text-slate-500 dark:text-slate-400">Semua barang merek ini. Menggantikan daftar lama.</span></span>
+            </label>
+            <label class="flex gap-3 p-3 rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-blue-500 has-[:checked]:bg-blue-50/60 dark:has-[:checked]:bg-blue-500/10">
+                <input type="radio" name="mode" id="modeUpdate" value="update" class="mt-1 w-4 h-4">
+                <span><b class="text-sm">Update sebagian</b><span class="block text-xs text-slate-500 dark:text-slate-400">Hanya barang yang berubah/baru. Digabung dengan daftar aktif.</span></span>
             </label>
             <label class="flex gap-3 p-3 rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 cursor-pointer has-[:checked]:ring-2 has-[:checked]:ring-blue-500 has-[:checked]:bg-blue-50/60 dark:has-[:checked]:bg-blue-500/10">
                 <input type="radio" name="mode" id="modeArsip" value="arsip" class="mt-1 w-4 h-4">
                 <span><b class="text-sm">Arsip riwayat (daftar lama)</b><span class="block text-xs text-slate-500 dark:text-slate-400">Hanya menambah riwayat harga; daftar aktif tidak berubah.</span></span>
             </label>
         </div>
+        <div id="modeNote" class="text-xs text-blue-700 dark:text-blue-300 mb-4"></div>
         <label id="replaceOldWrap" class="flex items-center gap-2 text-sm mb-4"><input id="replaceOld" type="checkbox" checked class="w-4 h-4">
             Ganti daftar lama merek yang sama (daftar lama dipindah ke riwayat harga)</label>
         <div id="filesPreview" class="text-xs text-slate-600 dark:text-slate-400 mb-4"></div>
@@ -559,6 +565,20 @@ function renderPreview() {
     const tglList = Object.entries(perTgl).sort((a, b) => b[0].localeCompare(a[0]));
     const today = hariIni();
     const nFuture = items.filter(i => (i.berlaku || def) > today).length;
+    const bd = hitungBanding(items);
+    const chip = (n, label, cls) => `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${fmt(n)} ${label}</span>`;
+    $('summaryBanding').innerHTML = !bd ? '' : `
+        <div class="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 p-3">
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-1.5">Dibanding daftar aktif <b>${esc(clean($('merek').value).toUpperCase())}</b> (${fmt(bd.aktif)} kode):</div>
+            <div class="flex flex-wrap gap-1.5">
+                ${chip(bd.naik, 'naik', 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300')}
+                ${chip(bd.turun, 'turun', 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300')}
+                ${chip(bd.sama, 'tetap', 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')}
+                ${chip(bd.baru, 'kode baru', 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300')}
+            </div>
+            ${!isUpdate() && !isArsip() && $('replaceOld').checked && bd.hilang ? `<div class="mt-2 text-xs text-rose-700 dark:text-rose-300"><b>${fmt(bd.hilang)} kode</b> di daftar aktif tidak ada di file ini dan akan hilang dari pencarian. Kalau supplier hanya mengirim perubahan, pilih <b>Update sebagian</b>.</div>` : ''}
+            ${isUpdate() ? `<div class="mt-2 text-xs text-slate-500 dark:text-slate-400">${fmt(bd.hilang)} kode lain tetap memakai harga dari daftar aktif.</div>` : ''}
+        </div>`;
     const noName = items.filter(i => !i.nama).length;
     $('summary').innerHTML = `<b class="text-green-700">${fmt(items.length)} barang</b> siap disimpan` +
         (dupe ? ` · <span class="text-amber-600">${fmt(dupe)} kode muncul lebih dari sekali</span>` : '') +
@@ -570,12 +590,14 @@ function renderPreview() {
             ${tglList.length > 8 ? `<span class="text-slate-400">+${tglList.length - 8} tanggal lain</span>` : ''}
         </div>` + (nFuture ? `<div class="mt-1 text-xs text-purple-700 dark:text-purple-300">${fmt(nFuture)} harga bertanggal di masa depan. Halaman cek harga tetap memakai harga lama sampai tanggal itu, lalu otomatis berganti.</div>` : '') : '');
 
-    let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th><th class="text-right">Harga</th></tr></thead><tbody>';
+    let html = `<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th>${bd ? '<th class="text-right">Harga lama</th>' : ''}<th class="text-right">Harga</th></tr></thead><tbody>`;
     shown.forEach((it, n) => {
         html += `<tr data-src="${it._src}" data-row="${it._row}" class="${it._suspect ? 'suspect' : ''}"><td class="text-slate-400">${n + 1}</td>
             <td contenteditable data-f="kode" class="font-semibold">${esc(it.kode)}</td>
             <td contenteditable data-f="nama">${esc(it.nama)}</td>
             <td contenteditable data-f="berlaku" class="${it.berlaku ? '' : 'text-slate-400'}">${it.berlaku ? formatTanggal(it.berlaku, true) : formatTanggal(def, true)}</td>
+            ${bd ? `<td class="text-right text-xs">${it._lama == null ? '<span class="text-blue-600 dark:text-blue-400 font-semibold">baru</span>'
+                : `<span class="text-slate-400">${fmt(it._lama)}</span> ${it.harga > it._lama ? '<span class="text-rose-600">▲</span>' : it.harga < it._lama ? '<span class="text-emerald-600">▼</span>' : ''}`}</td>` : ''}
             <td contenteditable data-f="harga" class="text-right">${fmt(it.harga)}</td></tr>`;
     });
     $('previewTable').innerHTML = html + '</tbody>';
@@ -594,17 +616,20 @@ function renderPreview() {
 function slugMerek() { return clean($('merek').value).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function outFileName() {
     const d = $('tanggal').value; // yyyy-mm-dd
-    return d && slugMerek() ? `${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8, 10)}_${slugMerek()}.json` : '';
+    return d && slugMerek() ? `${d.slice(2, 4)}${d.slice(5, 7)}${d.slice(8, 10)}_${slugMerek()}${isUpdate() ? '.update' : ''}.json` : '';
 }
-function merekFromFile(f) { const p = f.replace(/\.json$/, '').split('_'); return p.length >= 2 ? p.slice(1).join('_') : p[0]; }
+function merekFromFile(f) { const p = f.replace(/(\.update)?\.json$/, '').split('_'); return p.length >= 2 ? p.slice(1).join('_') : p[0]; }
+function tanggalFile(f) { const m = f.match(/^(\d{2})(\d{2})(\d{2})_/); return m ? isoTanggal(m[1], m[2], m[3]) : ''; }
 
 function isArsip() { return $('modeArsip').checked; }
+function isUpdate() { return $('modeUpdate').checked; }
 
 function newFileList(current) {
     if (isArsip()) return [...current];
     const name = outFileName();
     let list = current.filter(f => f !== name);
-    if ($('replaceOld').checked) list = list.filter(f => merekFromFile(f) !== slugMerek());
+    // daftar lengkap menggantikan daftar lama + semua file update merek yang sama
+    if (!isUpdate() && $('replaceOld').checked) list = list.filter(f => merekFromFile(f) !== slugMerek());
     return [...list, name].sort();
 }
 
@@ -621,7 +646,7 @@ function renderSave() {
     const name = outFileName();
     $('outName').textContent = name || '(isi merek & tanggal dulu)';
     if (!name) { $('filesPreview').textContent = ''; return; }
-    $('replaceOldWrap').classList.toggle('hidden', isArsip());
+    $('replaceOldWrap').classList.toggle('hidden', isArsip() || isUpdate());
     if (isArsip()) {
         // peringatan kalau "arsip" ternyata lebih baru dari daftar aktif merek yang sama
         const aktif = state.fileList.filter(f => merekFromFile(f) === slugMerek()).sort().pop();
@@ -634,7 +659,12 @@ function renderSave() {
     }
     const before = state.fileList, after = newFileList(before);
     const removed = before.filter(f => !after.includes(f));
-    $('filesPreview').innerHTML = `Daftar aktif setelah disimpan: ${after.map(f => `<code class="${f === name ? 'bg-green-100' : 'bg-slate-100 dark:bg-slate-800'} px-1 rounded">${esc(f)}</code>`).join(' ')}` +
+    const adaAktif = before.some(f => merekFromFile(f) === slugMerek() && !/\.update\.json$/.test(f));
+    const catatan = isUpdate()
+        ? (adaAktif ? `<div class="mb-1">Harga di file update ini menggantikan harga kode yang sama mulai ${formatTanggal($('tanggal').value)}; kode lain tetap memakai daftar lengkap.</div>`
+            : `<div class="mb-1 text-rose-700 dark:text-rose-300">Belum ada daftar lengkap ${esc(clean($('merek').value).toUpperCase())} yang aktif. File ini akan menjadi satu-satunya daftar merek ini.</div>`)
+        : '';
+    $('filesPreview').innerHTML = catatan + `Daftar aktif setelah disimpan: ${after.map(f => `<code class="${f === name ? 'bg-green-100' : 'bg-slate-100 dark:bg-slate-800'} px-1 rounded">${esc(f)}</code>`).join(' ')}` +
         (removed.length ? `<br>Dipindah ke riwayat harga: ${removed.map(f => `<code class="bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300 px-1 rounded">${esc(f)}</code>`).join(' ')}` : '');
 }
 
@@ -642,6 +672,76 @@ function renderAll() {
     if (!state.tables.length) return;
     ['step2', 'step3', 'step4'].forEach(id => $(id).classList.remove('hidden'));
     renderTabs(); renderMapping(); renderPreview(); renderSave();
+}
+
+// ---------- perbandingan dengan daftar aktif ----------
+const aktifCache = {};
+const normKode = k => String(k || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+
+/** Harga yang sedang berlaku untuk tiap kode pada daftar aktif merek ini (gabungan daftar lengkap + update). */
+function muatAktif(slug) {
+    if (aktifCache[slug]) return aktifCache[slug];
+    const files = state.fileList.filter(f => merekFromFile(f) === slug).sort();
+    aktifCache[slug] = (async () => {
+        const today = hariIni(), map = new Map();
+        for (const f of files) {
+            const res = await fetch(CFG.dataDir + f);
+            if (!res.ok) continue;
+            const data = await res.json();
+            for (const it of Array.isArray(data) ? data : []) {
+                const kode = normKode(it.kode || it.Kode || it.KODE);
+                if (!kode) continue;
+                const tgl = parseTanggal(it.berlaku ?? it.Berlaku) || tanggalFile(f);
+                if (tgl > today) continue;
+                const harga = parsePrice(it.harga ?? it.Harga ?? it.HARGA);
+                const lama = map.get(kode);
+                if (!lama || tgl >= lama.tgl) map.set(kode, { harga, tgl });   // file diurutkan: yang lebih baru menang
+            }
+        }
+        return { files, map };
+    })();
+    return aktifCache[slug];
+}
+
+let bandingSeq = 0;
+async function bandingkan() {
+    const slug = slugMerek(), seq = ++bandingSeq;
+    if (!slug || !state.tables.length || !state.fileList.some(f => merekFromFile(f) === slug)) {
+        state.banding = null; renderPreview(); return;
+    }
+    $('summaryBanding').innerHTML = '<span class="text-slate-400">Membandingkan dengan daftar aktif…</span>';
+    const aktif = await muatAktif(slug);
+    if (seq !== bandingSeq) return;
+    state.banding = { slug, ...aktif };
+    pilihModeOtomatis();
+    renderPreview(); renderSave();
+}
+
+function hitungBanding(items) {
+    const b = state.banding; if (!b) return null;
+    const r = { naik: 0, turun: 0, sama: 0, baru: 0, hilang: 0, aktif: b.map.size };
+    const kodeBaru = new Set();
+    for (const it of items) {
+        const k = normKode(it.kode); kodeBaru.add(k);
+        const lama = b.map.get(k);
+        if (!lama) { r.baru++; it._lama = null; continue; }
+        it._lama = lama.harga;
+        if (it.harga > lama.harga) r.naik++; else if (it.harga < lama.harga) r.turun++; else r.sama++;
+    }
+    for (const k of b.map.keys()) if (!kodeBaru.has(k)) r.hilang++;
+    r.porsi = r.aktif ? kodeBaru.size / r.aktif : 1;
+    return r;
+}
+
+/** File yang isinya jauh lebih sedikit dari daftar aktif kemungkinan besar update sebagian. */
+function pilihModeOtomatis() {
+    if (state.modeManual || isArsip()) return;
+    const r = hitungBanding(allItems()); if (!r) return;
+    const update = r.porsi < 0.6;
+    $(update ? 'modeUpdate' : 'modeAktif').checked = true;
+    $('modeNote').textContent = update
+        ? `Dipilih otomatis: file ini hanya berisi ${fmt(allItems().length)} barang (${(r.porsi * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dari ${fmt(r.aktif)} kode di daftar aktif).`
+        : `Dipilih otomatis: file ini mencakup ${(Math.min(r.porsi, 1) * 100).toLocaleString('id-ID', { maximumFractionDigits: 0 })}% kode di daftar aktif.`;
 }
 
 // ---------- output ----------
@@ -767,7 +867,8 @@ $('fileInput').addEventListener('change', async e => {
         // tab aktif = sumber dengan barang terbanyak
         state.active = state.tables.reduce((b, t, i) => t.items.length > state.tables[b].items.length ? i : b, 0);
         isiTanggalOtomatis();
-        hideProgress(); renderAll();
+        state.modeManual = false;
+        hideProgress(); renderAll(); bandingkan();
     } catch (err) {
         console.error(err);
         setProgress('Gagal: ' + (err?.message || err), 0);
@@ -782,7 +883,12 @@ $('filterPreview').addEventListener('input', renderPreview);
 $('onlySuspect').addEventListener('change', renderPreview);
 ['merek', 'tanggal', 'replaceOld'].forEach(id => $(id).addEventListener('input', renderSave));
 $('replaceOld').addEventListener('change', renderSave);
-document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', renderSave));
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
+    state.modeManual = true; $('modeNote').textContent = ''; renderPreview(); renderSave();
+}));
+$('replaceOld').addEventListener('change', renderPreview);
+let bandingTimer;
+$('merek').addEventListener('input', () => { clearTimeout(bandingTimer); bandingTimer = setTimeout(bandingkan, 400); });
 $('btnDownload').addEventListener('click', () => {
     if (!validateBeforeSave()) return;
     download(outFileName(), buildJson());
