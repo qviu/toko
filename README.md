@@ -97,13 +97,13 @@ Program diskon khusus dari supplier untuk toko (produk pilihan, periode tertentu
 
 **Menyimpan kampanye** (halaman `impor.html`):
 1. Pilih file kampanye dari supplier (Excel/PDF/foto) dan isi merek.
-2. Di langkah 4 pilih **🔒 Kampanye pemilik**. Isi nama kampanye, periode mulai–selesai, dan jenis potongan: harga khusus (Rp), diskon % per barang, atau diskon % yang sama untuk semua barang. Kolom diskon (%) terdeteksi otomatis. Catatan/syarat (mis. "min. 5 pcs") opsional.
+2. Di langkah 4 pilih **🔒 Kampanye pemilik**. Isi **supplier/distributor** pemberi kampanye, nama kampanye, periode mulai–selesai, dan jenis potongan: harga khusus (Rp), diskon % per barang, atau diskon % yang sama untuk semua barang. Kolom diskon (%) terdeteksi otomatis. Catatan/syarat (mis. "min. 5 pcs") opsional.
 3. Isi **password pemilik**. Saat pertama kali, isi juga "Ulangi password". Pakai password panjang (min. 12 karakter) yang tidak dipakai di tempat lain.
 4. Simpan ke GitHub atau unduh `kampanye.enc.json` lalu upload ke folder `data/`.
 
 Tombol **Lihat kampanye tersimpan** menampilkan daftar kampanye beserta tombol hapus.
 
-**Melihat kampanye** (halaman cek harga): klik **Pemilik** di kanan bawah lalu masukkan password. Kartu barang yang ikut kampanye aktif/akan datang menampilkan harga kampanye, potongan (%), periode, dan syaratnya. Dari dialog pemilik, tombol "Lihat … barang" menampilkan semua barang dalam satu kampanye. Kampanye yang sudah lewat tidak ditampilkan. Cetakan untuk pelanggan tidak memuat info kampanye.
+**Melihat kampanye** (halaman cek harga): klik **Pemilik** di kanan bawah lalu masukkan password. Kartu barang yang ikut kampanye aktif/akan datang menampilkan harga kampanye, potongan (%), periode, dan syaratnya. Barang yang sama bisa punya kampanye dari beberapa supplier: setiap kampanye menampilkan nama suppliernya, kampanye aktif diurutkan dari harga termurah, dan kalau ada lebih dari satu supplier, yang termurah diberi tanda **Termurah**. Dari dialog pemilik, tombol "Lihat … barang" menampilkan semua barang dalam satu kampanye. Kampanye yang sudah lewat tidak ditampilkan. Cetakan untuk pelanggan tidak memuat info kampanye.
 
 **Keamanan:** repo dan situs ini publik, jadi data kampanye disimpan di `data/kampanye.enc.json` dalam keadaan **terenkripsi** (AES-256-GCM, kunci dari password lewat PBKDF2-SHA256 600.000 iterasi). Enkripsi dan dekripsi terjadi di browser, dan password tidak pernah dikirim ke mana pun. Tanpa password, isi file hanya berupa data acak. Pesan commit juga sengaja umum ("Perbarui data terenkripsi pemilik"). **Password tidak bisa dipulihkan kalau lupa**, dan semua kampanye memakai satu password yang sama. "Ingat di perangkat ini" menyimpan password di browser tersebut, jadi pakai hanya di perangkat pribadi.
 
