@@ -3,334 +3,370 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TOKO.INFO - Cek Harga Barang</title>
-    <!-- Tailwind CSS CDN -->
+    <title>TOKO.INFO - Cek Harga Suku Cadang</title>
+    <meta name="description" content="Cek harga eceran tertinggi (HET) suku cadang Daihatsu, Suzuki, Mitsubishi dan lainnya. Cari banyak kode sekaligus dan cetak daftarnya.">
+    <meta name="theme-color" content="#0b1220">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 10h14M16 10v13' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if (window.tailwind) tailwind.config = {
+            theme: { extend: {
+                fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] },
+            } }
+        };
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; }
+        .hero-bg {
+            background:
+                radial-gradient(60rem 30rem at 85% -10%, rgba(37, 99, 235, .45), transparent 60%),
+                radial-gradient(40rem 25rem at -10% 120%, rgba(14, 165, 233, .25), transparent 60%),
+                #0b1220;
+        }
+        .grid-lines {
+            background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px);
+            background-size: 32px 32px;
+            mask-image: linear-gradient(to bottom, black, transparent);
+        }
+        @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        .rise { animation: rise .25s ease-out both; }
+        @media (prefers-reduced-motion: reduce) { .rise { animation: none; } }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200 antialiased font-sans">
 
-    <!-- Navbar -->
-    <nav class="bg-blue-600 text-white shadow-sm sticky top-0 z-50">
-        <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <span class="text-xl font-black tracking-tight">TOKO.INFO</span>
-                <span class="hidden sm:inline text-sm text-blue-100 border-l border-blue-400 pl-3">Katalog Harga Suku Cadang</span>
-            </div>
-            <div>
-                <a class="bg-red-500 hover:bg-red-600 text-white text-xs font-semibold px-4 py-2 rounded-full transition shadow-sm" href="https://buy.id">
-                    buy.id
-                </a>
-            </div>
+    <!-- HERO -->
+    <header class="hero-bg relative text-white">
+        <div class="grid-lines absolute inset-0 pointer-events-none"></div>
+        <nav class="relative max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+            <a href="./" class="flex items-center gap-2.5">
+                <span class="grid place-items-center w-8 h-8 rounded-lg bg-blue-600 shadow-lg shadow-blue-600/30">
+                    <svg viewBox="0 0 32 32" class="w-5 h-5"><path d="M9 10h14M16 10v13" stroke="white" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>
+                </span>
+                <span class="text-lg font-extrabold tracking-tight">toko<span class="text-blue-400">.info</span></span>
+            </a>
+            <a href="https://buy.id" class="inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/15 transition">
+                Belanja di buy.id
+                <svg class="w-4 h-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5.22 14.78a.75.75 0 0 0 1.06 0l7.22-7.22v5.69a.75.75 0 0 0 1.5 0v-7.5a.75.75 0 0 0-.75-.75h-7.5a.75.75 0 0 0 0 1.5h5.69l-7.22 7.22a.75.75 0 0 0 0 1.06Z" clip-rule="evenodd"/></svg>
+            </a>
+        </nav>
+
+        <div class="relative max-w-5xl mx-auto px-4 pt-4 pb-24 sm:pt-12 sm:pb-28">
+            <p class="text-blue-300 text-xs sm:text-sm font-semibold tracking-wide uppercase mb-2 sm:mb-3">Harga Eceran Tertinggi</p>
+            <h1 class="text-[1.75rem] sm:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl">Cek harga suku cadang, <span class="text-blue-400">puluhan kode sekaligus.</span></h1>
+            <p id="catalogInfo" class="mt-3 sm:mt-4 text-sm sm:text-base text-slate-300 max-w-xl">Memuat katalog…</p>
+            <div id="brandChips" class="mt-4 sm:mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex sm:flex-wrap gap-2 overflow-x-auto [scrollbar-width:none]"></div>
         </div>
-    </nav>
+    </header>
 
-    <!-- Main Content -->
-    <main class="max-w-5xl mx-auto px-4 py-10">
-        
-        <!-- Search Box Container -->
-        <div class="bg-white p-6 sm:p-8 rounded-2xl border border-slate-200/80 shadow-sm backdrop-blur-sm">
-            <form id="searchForm" class="space-y-5">
-                <div>
-                    <label class="block text-sm font-semibold text-slate-700 mb-2">
-                        Masukkan Kode atau Nama Barang (Bisa banyak baris):
-                    </label>
-                    <textarea 
-                        autofocus 
-                        class="w-full min-h-[150px] p-4 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition resize-y placeholder:text-slate-400"
-                        id="keyword" 
-                        name="keyword" 
-                        placeholder="Contoh:&#10;BELT TIMING&#10;D31250-52040-000"></textarea>
-                </div>
-                
-                <div class="flex flex-col sm:flex-row justify-center items-center gap-3 pt-2">
-                    <button class="w-full sm:w-auto px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl transition shadow-sm" type="submit">
-                        Cek Harga
-                    </button>
-                    <button class="w-full sm:w-auto px-6 py-2.5 bg-blue-50 hover:bg-blue-100 text-blue-600 font-medium text-sm rounded-xl transition" type="button" onclick="cetakHasil()">
-                        Cetak Daftar
-                    </button>
-                </div>
-            </form>
-        </div>
+    <main class="relative max-w-5xl mx-auto px-4 -mt-20 pb-16">
 
-        <!-- Results Area -->
-        <div id="results" class="mt-8"></div>
+        <!-- SEARCH -->
+        <form id="searchForm" class="bg-white dark:bg-slate-900 rounded-2xl shadow-xl shadow-slate-900/10 ring-1 ring-slate-200 dark:ring-slate-800 p-4 sm:p-6">
+            <div class="flex items-center justify-between mb-2">
+                <label for="keyword" class="text-sm font-semibold text-slate-700 dark:text-slate-300">Kode atau nama barang</label>
+                <span class="text-xs text-slate-400">Satu per baris</span>
+            </div>
+            <textarea autofocus id="keyword" name="keyword" spellcheck="false"
+                class="w-full min-h-[120px] sm:min-h-[140px] p-4 text-base sm:text-[15px] font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500 transition resize-y placeholder:text-slate-400 placeholder:font-sans"
+                placeholder="Contoh:&#10;BELT TIMING&#10;D11302-87103-000&#10;0934005370"></textarea>
 
+            <div class="mt-4 flex flex-col-reverse sm:flex-row sm:items-center gap-3">
+                <span class="hidden sm:inline text-xs text-slate-400 mr-auto"><kbd class="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 font-mono">Ctrl</kbd> + <kbd class="px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-700 font-mono">Enter</kbd> untuk mencari</span>
+                <button type="button" id="btnClear" class="px-4 py-2.5 text-sm font-medium text-slate-500 hover:text-slate-800 dark:hover:text-white rounded-xl transition">Bersihkan</button>
+                <button type="button" id="btnPrint" class="inline-flex justify-center items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-xl ring-1 ring-slate-200 dark:ring-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9V3h12v6M6 18H4a1 1 0 0 1-1-1v-6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v6a1 1 0 0 1-1 1h-2M6 14h12v7H6z"/></svg>
+                    Cetak daftar
+                </button>
+                <button type="submit" class="inline-flex justify-center items-center gap-2 px-6 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-xl shadow-lg shadow-blue-600/25 transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="m20 20-3.5-3.5"/></svg>
+                    Cek harga
+                </button>
+            </div>
+        </form>
+
+        <!-- RESULTS -->
+        <section id="results" class="mt-8" aria-live="polite"></section>
+
+        <footer class="mt-16 pt-6 border-t border-slate-200 dark:border-slate-800 text-xs text-slate-400 flex flex-col sm:flex-row gap-2 justify-between">
+            <span>Harga adalah HET dari distributor resmi dan dapat berubah sewaktu-waktu.</span>
+            <span>&copy; toko.info</span>
+        </footer>
     </main>
 
+    <!-- toast -->
+    <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 text-white text-sm shadow-lg opacity-0 pointer-events-none transition-opacity dark:bg-white dark:text-slate-900">Tersalin</div>
+
 <script>
+const MAX_PER_KEYWORD = 120;
+const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const $ = id => document.getElementById(id);
+
 let lastHasilPencarian = [];
-let cachedDataBarang = null;
-
-document.getElementById('searchForm').addEventListener('submit', async function(event) {
-    event.preventDefault();
-    const keyword = document.getElementById('keyword').value;
-    if (!keyword.trim()) return;
-    await cariHargaBarang(keyword.split('\n'));
-});
-
-function parseMetaDariNamaFile(fileName) {
-    const cleanName = fileName.replace('.json', '');
-    const parts = cleanName.split('_');
-    
-    let tanggalBerlaku = '-';
-    let namaMerek = cleanName.toUpperCase();
-
-    if (parts.length >= 2) {
-        const dateStr = parts[0];
-        namaMerek = parts.slice(1).join(' ').replace(/-/g, ' ').toUpperCase();
-
-        if (dateStr.length === 6) {
-            const tahun = "20" + dateStr.substring(0, 2);
-            const bulanNum = dateStr.substring(2, 4);
-            const hari = dateStr.substring(4, 6);
-            
-            const namaBulan = [
-                "Januari", "Februari", "Maret", "April", "Mei", "Juni", 
-                "Juli", "Agustus", "September", "Oktober", "November", "Desember"
-            ];
-            
-            const indexBulan = parseInt(bulanNum, 10) - 1;
-            if (indexBulan >= 0 && indexBulan < 12) {
-                tanggalBerlaku = `${hari} ${namaBulan[indexBulan]} ${tahun}`;
-            }
-        }
-    }
-    
-    return { merek: namaMerek, berlaku: tanggalBerlaku };
-}
-
-async function getDataBarang() {
-    if (cachedDataBarang) return cachedDataBarang;
-
-    const folderPath = 'data/';
-    let dataBarang = [];
-
-    try {
-        const resFiles = await fetch(folderPath + 'files.json', { cache: 'no-cache' });
-        if (!resFiles.ok) throw new Error('Gagal memuat daftar files.json');
-        const fileNames = await resFiles.json();
-
-        for (const fileName of fileNames) {
-            try {
-                const response = await fetch(folderPath + fileName);
-                if (!response.ok) continue;
-
-                const data = await response.json();
-                const meta = parseMetaDariNamaFile(fileName);
-
-                if (Array.isArray(data)) {
-                    const standardizedData = data.map(item => {
-                        const kode = item.kode || item.Kode || item.KODE || '-';
-                        const nama = item.nama || item.Nama || item.NAMA || item.deskripsi || item.Deskripsi || item.description || '-';
-                        
-                        let hargaMentah = item.harga || item.Harga || item.HARGA || 0;
-                        if (typeof hargaMentah === 'string') {
-                            hargaMentah = hargaMentah.replace(/[^0-9]/g, '');
-                        }
-                        const harga = Number(hargaMentah) || 0;
-
-                        return { kode, nama, harga, merek: meta.merek, berlaku: meta.berlaku };
-                    });
-                    dataBarang = dataBarang.concat(standardizedData);
-                }
-            } catch (err) {
-                console.error('Error membaca file:', fileName, err);
-            }
-        }
-    } catch (globalErr) {
-        console.error('Katalog Utama Error:', globalErr);
-    }
-
-    cachedDataBarang = dataBarang;
-    return dataBarang;
-}
+let lastGroups = [];
+let activeBrand = null;
+let dataPromise = null;
+let katalogMeta = [];
 
 function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+function normalizeText(text) { return String(text || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase(); }
+function rupiah(n) { return new Intl.NumberFormat('id-ID').format(n); }
 
-function normalizeText(text) {
-    return String(text || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+function parseMetaDariNamaFile(fileName) {
+    const cleanName = fileName.replace('.json', '');
+    const parts = cleanName.split('_');
+    let tanggalBerlaku = '-';
+    let namaMerek = cleanName.toUpperCase();
+    if (parts.length >= 2) {
+        const dateStr = parts[0];
+        namaMerek = parts.slice(1).join(' ').replace(/-/g, ' ').toUpperCase();
+        if (dateStr.length === 6) {
+            const idx = parseInt(dateStr.substring(2, 4), 10) - 1;
+            if (idx >= 0 && idx < 12) tanggalBerlaku = `${dateStr.substring(4, 6)} ${NAMA_BULAN[idx]} 20${dateStr.substring(0, 2)}`;
+        }
+    }
+    return { merek: namaMerek, berlaku: tanggalBerlaku };
 }
 
-async function cariHargaBarang(keywords) {
-    const resultsDiv = document.getElementById('results');
-    resultsDiv.innerHTML = `
-        <div class="flex flex-col items-center justify-center p-8 text-blue-600 font-medium">
-            <svg class="animate-spin h-8 w-8 mb-3 text-blue-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-            </svg>
-            Mencari data barang...
-        </div>`;
+async function muatFile(fileName) {
+    const response = await fetch('data/' + fileName);
+    if (!response.ok) return [];
+    const data = await response.json();
+    const meta = parseMetaDariNamaFile(fileName);
+    if (!Array.isArray(data)) return [];
+    const items = data.map(item => {
+        const kode = item.kode || item.Kode || item.KODE || '-';
+        const nama = item.nama || item.Nama || item.NAMA || item.deskripsi || item.Deskripsi || item.description || '-';
+        let hargaMentah = item.harga || item.Harga || item.HARGA || 0;
+        if (typeof hargaMentah === 'string') hargaMentah = hargaMentah.replace(/[^0-9]/g, '');
+        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, berlaku: meta.berlaku, _k: normalizeText(kode), _n: normalizeText(nama) };
+    });
+    katalogMeta.push({ ...meta, jumlah: items.length });
+    return items;
+}
 
+function getDataBarang() {
+    if (dataPromise) return dataPromise;
+    dataPromise = (async () => {
+        try {
+            const res = await fetch('data/files.json', { cache: 'no-cache' });
+            if (!res.ok) throw new Error('Gagal memuat daftar files.json');
+            const fileNames = await res.json();
+            const parts = await Promise.all(fileNames.map(f => muatFile(f).catch(err => { console.error('Error membaca file:', f, err); return []; })));
+            return parts.flat();
+        } catch (err) {
+            console.error('Katalog Utama Error:', err);
+            return [];
+        }
+    })();
+    return dataPromise;
+}
+
+function renderKatalogInfo(data) {
+    if (!data.length) { $('catalogInfo').textContent = 'Katalog gagal dimuat. Coba muat ulang halaman.'; return; }
+    $('catalogInfo').innerHTML = `<b class="text-white">${rupiah(data.length)}</b> barang dari <b class="text-white">${katalogMeta.length}</b> daftar harga resmi. Ketik kode part atau nama barang, satu per baris.`;
+    $('brandChips').innerHTML = katalogMeta.sort((a, b) => a.merek.localeCompare(b.merek)).map(m => `
+        <span class="shrink-0 whitespace-nowrap inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 ring-1 ring-white/10 text-xs">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <b class="font-semibold tracking-wide">${esc(m.merek)}</b>
+            <span class="text-slate-400">${esc(m.berlaku)}</span>
+        </span>`).join('');
+}
+
+// ---------- pencarian ----------
+function skeleton() {
+    return `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${Array.from({ length: 6 }, () => `
+        <div class="rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 bg-white dark:bg-slate-900 p-5 animate-pulse">
+            <div class="h-3 w-28 bg-slate-200 dark:bg-slate-800 rounded mb-3"></div>
+            <div class="h-4 w-44 bg-slate-200 dark:bg-slate-800 rounded mb-6"></div>
+            <div class="h-6 w-24 bg-slate-200 dark:bg-slate-800 rounded"></div>
+        </div>`).join('')}</div>`;
+}
+
+async function cariHargaBarang(rawKeywords) {
+    $('results').innerHTML = skeleton();
     const dataBarang = await getDataBarang();
-    const hasilPencarian = [];
 
-    keywords = keywords.map(keyword => normalizeText(keyword.trim())).filter(keyword => keyword !== '');
-
-    for (const keyword of keywords) {
-        for (const barang of dataBarang) {
-            const kodeBarang = normalizeText(barang.kode);
-            const namaBarang = normalizeText(barang.nama);
-            if (kodeBarang.includes(keyword) || namaBarang.includes(keyword)) {
-                hasilPencarian.push(barang);
-            }
-        }
-    }
-
-    const uniqueResults = [];
+    const keywords = [...new Set(rawKeywords.map(k => k.trim()).filter(Boolean))];
+    const groups = [];
     const seen = new Set();
-    
-    // LOGIKA PERBAIKAN: Gunakan merek sebagai pembeda agar data beda merek tidak tertimpa
-    for (const item of hasilPencarian) {
-        const key = `${normalizeText(item.kode)}-${normalizeText(item.nama)}-${item.merek}`;
-        if (!seen.has(key)) { 
-            seen.add(key); 
-            uniqueResults.push(item); 
+    for (const raw of keywords) {
+        const k = normalizeText(raw);
+        if (!k) continue;
+        const list = [];
+        for (const b of dataBarang) {
+            if (b._k.includes(k) || b._n.includes(k)) list.push(b);
         }
+        // kode yang persis sama tampil paling atas
+        list.sort((a, b) => (b._k === k) - (a._k === k) || a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
+        const unique = [];
+        const localSeen = new Set();
+        for (const item of list) {
+            const key = `${item._k}-${item._n}-${item.merek}`;
+            if (localSeen.has(key)) continue;
+            localSeen.add(key); unique.push(item);
+        }
+        groups.push({ keyword: raw, items: unique });
     }
 
-    lastHasilPencarian = uniqueResults;
-    tampilkanHasilPencarian(uniqueResults);
+    const semua = [];
+    for (const g of groups) for (const item of g.items) {
+        const key = `${item._k}-${item._n}-${item.merek}`;
+        if (!seen.has(key)) { seen.add(key); semua.push(item); }
+    }
+    lastHasilPencarian = semua;
+    lastGroups = groups;
+    activeBrand = null;
+    tampilkanHasilPencarian();
 }
 
-function tampilkanHasilPencarian(hasilPencarian) {
-    const resultsDiv = document.getElementById('results');
-    resultsDiv.innerHTML = '';
+function cardHTML(b, i) {
+    return `
+    <article class="rise group relative flex flex-col rounded-2xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-800 hover:ring-blue-300 dark:hover:ring-blue-700 hover:shadow-lg hover:shadow-slate-900/5 transition p-5" style="animation-delay:${Math.min(i, 12) * 20}ms">
+        <div class="flex items-start justify-between gap-3">
+            <button type="button" data-copy="${esc(b.kode)}" title="Salin kode" class="copy font-mono text-[13px] font-semibold text-blue-700 dark:text-blue-400 hover:underline decoration-dotted underline-offset-4 text-left break-all">${esc(b.kode)}</button>
+            <span class="shrink-0 text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(b.merek)}</span>
+        </div>
+        <h3 class="mt-1.5 text-[15px] font-semibold leading-snug text-slate-800 dark:text-slate-100">${esc(b.nama)}</h3>
+        <div class="mt-auto pt-5 flex items-end justify-between gap-3">
+            <button type="button" data-copy="${b.harga}" title="Salin harga" class="copy text-left">
+                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">HET</span>
+                <span class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
+            </button>
+            <span class="text-[11px] text-slate-400 text-right leading-tight">Berlaku<br>${esc(b.berlaku)}</span>
+        </div>
+    </article>`;
+}
 
-    if (!hasilPencarian.length) {
-        resultsDiv.innerHTML = `
-            <div class="text-center text-slate-500 bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
-                Barang tidak ditemukan. Silakan periksa kembali kata kunci Anda.
+function tampilkanHasilPencarian() {
+    const el = $('results');
+    if (!lastGroups.length) { el.innerHTML = ''; return; }
+
+    const kosong = lastGroups.filter(g => !g.items.length).map(g => g.keyword);
+    const total = lastHasilPencarian.length;
+    const brands = [...new Set(lastHasilPencarian.map(b => b.merek))].sort();
+
+    let html = `
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+        <h2 class="text-lg font-bold">${total ? `${rupiah(total)} barang ditemukan` : 'Tidak ada yang cocok'}
+            <span class="text-sm font-normal text-slate-400">dari ${lastGroups.length} kata kunci</span></h2>
+        ${brands.length > 1 ? `<div class="flex flex-wrap gap-1.5">
+            ${['Semua', ...brands].map(m => {
+                const on = (m === 'Semua' && !activeBrand) || m === activeBrand;
+                return `<button type="button" data-brand="${esc(m)}" class="brand px-3 py-1.5 rounded-full text-xs font-semibold transition ${on ? 'bg-slate-900 text-white dark:bg-white dark:text-slate-900' : 'bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'}">${esc(m)}</button>`;
+            }).join('')}
+        </div>` : ''}
+    </div>`;
+
+    if (kosong.length) {
+        html += `
+        <div class="mb-6 flex gap-3 items-start rounded-xl bg-amber-50 dark:bg-amber-500/10 ring-1 ring-amber-200 dark:ring-amber-500/20 text-amber-900 dark:text-amber-200 px-4 py-3 text-sm">
+            <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            <div><b>Tidak ditemukan:</b> ${kosong.map(k => `<code class="font-mono bg-amber-100 dark:bg-amber-500/20 px-1.5 py-0.5 rounded">${esc(k)}</code>`).join(' ')}
+            <div class="text-xs opacity-75 mt-1">Periksa kembali penulisan, atau coba sebagian kode saja.</div></div>
+        </div>`;
+    }
+
+    let n = 0;
+    const multi = lastGroups.length > 1;
+    for (const g of lastGroups) {
+        const items = activeBrand ? g.items.filter(b => b.merek === activeBrand) : g.items;
+        if (!items.length) continue;
+        const shown = g.showAll ? items : items.slice(0, MAX_PER_KEYWORD);
+        if (multi) html += `
+            <div class="flex items-center gap-3 mt-8 mb-3">
+                <span class="font-mono text-sm font-semibold">${esc(g.keyword)}</span>
+                <span class="text-xs text-slate-400">${rupiah(items.length)} hasil</span>
+                <span class="flex-1 h-px bg-slate-200 dark:bg-slate-800"></span>
             </div>`;
+        html += `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">${shown.map(b => cardHTML(b, n++)).join('')}</div>`;
+        if (shown.length < items.length) html += `
+            <div class="mt-4 text-center"><button type="button" data-more="${lastGroups.indexOf(g)}" class="more text-sm font-semibold text-blue-600 dark:text-blue-400 hover:underline">
+                Tampilkan semua ${rupiah(items.length)} hasil untuk “${esc(g.keyword)}”</button></div>`;
+    }
+    el.innerHTML = html;
+}
+
+// ---------- aksi ----------
+function toast(msg) {
+    const t = $('toast'); t.textContent = msg; t.style.opacity = '1';
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = '0', 1400);
+}
+
+$('results').addEventListener('click', e => {
+    const copy = e.target.closest('.copy');
+    if (copy) {
+        navigator.clipboard?.writeText(copy.dataset.copy).then(() => toast('Tersalin: ' + copy.dataset.copy), () => {});
         return;
     }
+    const brand = e.target.closest('.brand');
+    if (brand) { activeBrand = brand.dataset.brand === 'Semua' ? null : brand.dataset.brand; tampilkanHasilPencarian(); return; }
+    const more = e.target.closest('.more');
+    if (more) { lastGroups[+more.dataset.more].showAll = true; tampilkanHasilPencarian(); }
+});
 
-    const cardContainer = document.createElement('div');
-    cardContainer.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5';
-
-    hasilPencarian.forEach(barang => {
-        const card = document.createElement('div');
-        card.className = 'bg-white border border-slate-200 rounded-xl p-5 shadow-sm hover:shadow-md hover:-translate-y-0.5 hover:border-blue-200 transition-all duration-200 flex flex-col justify-between';
-
-        card.innerHTML = `
-            <div>
-                <div class="text-xs font-bold text-slate-400 tracking-wider uppercase mb-1">${esc(barang.kode)}</div>
-                <div class="text-base font-semibold text-slate-800 leading-snug mb-3">${esc(barang.nama)}</div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-slate-100">
-                <div class="text-xl font-bold text-slate-900">${new Intl.NumberFormat('id-ID').format(barang.harga)}</div>
-                <div class="text-[11px] text-slate-400 mt-1 italic">Mulai Berlaku: ${barang.berlaku}</div>
-                <div class="mt-2.5">
-                    <span class="inline-block bg-blue-50 text-blue-600 text-[10px] font-bold px-2.5 py-1 rounded-md tracking-wide uppercase">${esc(barang.merek)}</span>
-                </div>
-            </div>
-        `;
-
-        cardContainer.appendChild(card);
-    });
-
-    resultsDiv.appendChild(cardContainer);
-}
+$('searchForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const keyword = $('keyword').value;
+    if (!keyword.trim()) { $('keyword').focus(); return; }
+    await cariHargaBarang(keyword.split('\n'));
+});
+$('keyword').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('searchForm').requestSubmit(); }
+});
+$('btnClear').addEventListener('click', () => {
+    $('keyword').value = ''; lastGroups = []; lastHasilPencarian = []; tampilkanHasilPencarian(); $('keyword').focus();
+});
+$('btnPrint').addEventListener('click', cetakHasil);
 
 function cetakHasil() {
-    if (!lastHasilPencarian.length) { alert('Tidak ada data untuk dicetak'); return; }
+    const data = activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian;
+    if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
 
-    // LOGIKA PERBAIKAN: Mengurutkan berdasar Merek lalu Kode agar rapi di kertas
-    const dataDisortir = [...lastHasilPencarian].sort((a, b) => {
-        if (a.merek < b.merek) return -1;
-        if (a.merek > b.merek) return 1;
-        if (a.kode < b.kode) return -1;
-        if (a.kode > b.kode) return 1;
-        return 0;
+    const dataDisortir = [...data].sort((a, b) => a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
+    // Kelompokkan per "Merek + Tanggal Berlaku" supaya merek sama beda tanggal tidak tercampur
+    const kelompok = {};
+    dataDisortir.forEach(b => {
+        const key = b.merek + ' | ' + b.berlaku;
+        (kelompok[key] ||= { merek: b.merek, berlaku: b.berlaku, list: [] }).list.push(b);
     });
 
-    // LOGIKA PERBAIKAN: Kunci pengelompokan menggunakan "Merek + Tanggal Berlaku" 
-    // agar merek yang sama tapi beda tanggal tidak kecampur dalam 1 tabel
-    const kelompokData = {};
-    dataDisortir.forEach(barang => {
-        const keyGrup = barang.merek + " | " + barang.berlaku;
-        
-        if (!kelompokData[keyGrup]) {
-            kelompokData[keyGrup] = {
-                merek: barang.merek,
-                berlaku: barang.berlaku,
-                list: []
-            };
-        }
-        kelompokData[keyGrup].list.push(barang);
-    });
-
-    let cetakHTML = '';
-
-    for (const key in kelompokData) {
-        const dataGrup = kelompokData[key];
-        
-        cetakHTML += `
-            <div class="brand-section">
-                <h2 style="font-size: 18px; font-weight: bold; margin: 30px 0 2px 0; text-transform: uppercase;">Daftar Harga ${dataGrup.merek}</h2>
-                <div style="font-size: 13px; font-style: italic; margin-bottom: 12px; color: #333;">Berlaku: ${dataGrup.berlaku}</div>
-                
-                <table border="1" cellspacing="0" cellpadding="8" style="width:100%; border-collapse:collapse; font-family: sans-serif; margin-bottom: 35px;">
-                    <thead>
-                        <tr style="background-color: #000000; color: #ffffff;">
-                            <th style="width: 5%; text-align: center; border: 1px solid #000;">No</th>
-                            <th style="width: 25%; text-align: left; border: 1px solid #000;">Kode Barang</th>
-                            <th style="width: 50%; text-align: left; border: 1px solid #000;">Nama Barang</th>
-                            <th style="width: 20%; text-align: right; border: 1px solid #000;">Harga</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
-
-        dataGrup.list.forEach((barang, index) => {
-            cetakHTML += `
-                <tr>
-                    <td style="text-align: center; border: 1px solid #000;">${index + 1}</td>
-                    <td style="font-weight: bold; border: 1px solid #000;">${esc(barang.kode)}</td>
-                    <td style="border: 1px solid #000;">${esc(barang.nama)}</td>
-                    <td style="text-align: right; font-weight: bold; border: 1px solid #000;">${new Intl.NumberFormat('id-ID').format(barang.harga)}</td>
-                </tr>
-            `;
-        });
-
-        cetakHTML += `
-                    </tbody>
-                </table>
-            </div>
-        `;
+    let body = '';
+    for (const key in kelompok) {
+        const g = kelompok[key];
+        body += `
+        <section class="brand-section">
+            <h2>Daftar Harga ${esc(g.merek)}</h2>
+            <div class="sub">Berlaku: ${esc(g.berlaku)}</div>
+            <table>
+                <thead><tr><th style="width:6%">No</th><th style="width:26%">Kode Barang</th><th>Nama Barang</th><th style="width:18%;text-align:right">Harga</th></tr></thead>
+                <tbody>${g.list.map((b, i) => `<tr><td style="text-align:center">${i + 1}</td><td><b>${esc(b.kode)}</b></td><td>${esc(b.nama)}</td><td style="text-align:right"><b>${rupiah(b.harga)}</b></td></tr>`).join('')}</tbody>
+            </table>
+        </section>`;
     }
 
     const win = window.open('', '', 'width=900,height=700');
-    win.document.write(`
-        <html>
-        <head>
-            <title>TOKO.INFO - Cetak Hitam Putih</title>
-            <style>
-                body { font-family: Arial, sans-serif; padding: 20px; color: #000000; background-color: #ffffff; }
-                table { font-size: 13px; }
-                th, td { padding: 8px; }
-                @media print {
-                    .brand-section { page-break-inside: avoid; }
-                }
-            </style>
-        </head>
-        <body>
-            ${cetakHTML}
-        </body>
-        </html>
-    `);
+    win.document.write(`<!DOCTYPE html><html><head><title>TOKO.INFO - Daftar Harga</title>
+        <style>
+            body { font-family: Arial, sans-serif; padding: 20px; color: #000; background: #fff; }
+            h2 { font-size: 18px; margin: 28px 0 2px; text-transform: uppercase; }
+            .sub { font-size: 13px; font-style: italic; margin-bottom: 12px; color: #333; }
+            table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 30px; }
+            th, td { border: 1px solid #000; padding: 7px 8px; text-align: left; }
+            th { background: #000; color: #fff; }
+            thead { display: table-header-group; }
+            tr { page-break-inside: avoid; }
+        </style></head><body>${body}</body></html>`);
     win.document.close();
     win.print();
 }
+
+// muat katalog di latar belakang supaya pencarian terasa instan
+getDataBarang().then(renderKatalogInfo);
 </script>
 </body>
 </html>

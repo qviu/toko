@@ -6,7 +6,10 @@
     <meta name="robots" content="noindex">
     <title>TOKO.INFO - Impor Daftar HET</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        if (window.tailwind) tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'], mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'] } } } };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <!-- Pembaca Excel / CSV -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <!-- Pembaca PDF -->
@@ -14,47 +17,59 @@
     <!-- OCR untuk gambar / PDF hasil scan -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        .tbl td, .tbl th { padding: 4px 8px; border-bottom: 1px solid #e2e8f0; white-space: nowrap; }
+        .tbl td, .tbl th { padding: 6px 10px; border-bottom: 1px solid rgb(148 163 184 / .2); white-space: nowrap; }
+        .tbl thead th { position: sticky; top: 0; z-index: 1; }
+        .hero-bg { background: radial-gradient(50rem 20rem at 85% -40%, rgba(37, 99, 235, .45), transparent 60%), #0b1220; }
+        @media (prefers-color-scheme: dark) {
+            .col-kode { background: rgb(37 99 235 / .18) !important; } .col-nama { background: rgb(22 163 74 / .18) !important; }
+            .col-harga { background: rgb(217 119 6 / .2) !important; } .suspect td { background: rgb(202 138 4 / .2) !important; }
+        }
         .tbl td[contenteditable]:focus { outline: 2px solid #3b82f6; background: #eff6ff; }
         .suspect td { background: #fef9c3; }
         .col-kode { background: #dbeafe; } .col-nama { background: #dcfce7; } .col-harga { background: #fef3c7; }
     </style>
 </head>
-<body class="bg-slate-50 min-h-screen text-slate-800 antialiased">
+<body class="bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200 antialiased font-sans">
 
-<nav class="bg-blue-600 text-white shadow-sm">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-        <div class="flex items-center space-x-3">
-            <a href="index.html" class="text-xl font-black tracking-tight">TOKO.INFO</a>
-            <span class="text-sm text-blue-100 border-l border-blue-400 pl-3">Impor Daftar HET</span>
-        </div>
+<header class="hero-bg text-white">
+    <nav class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+        <a href="./" class="flex items-center gap-2.5">
+            <span class="grid place-items-center w-8 h-8 rounded-lg bg-blue-600 shadow-lg shadow-blue-600/30">
+                <svg viewBox="0 0 32 32" class="w-5 h-5"><path d="M9 10h14M16 10v13" stroke="white" stroke-width="3.5" stroke-linecap="round" fill="none"/></svg>
+            </span>
+            <span class="text-lg font-extrabold tracking-tight">toko<span class="text-blue-400">.info</span></span>
+        </a>
+        <a href="./" class="text-sm font-semibold px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 ring-1 ring-white/15 transition">← Cek harga</a>
+    </nav>
+    <div class="max-w-6xl mx-auto px-4 pt-2 pb-8">
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Impor daftar HET</h1>
+        <p class="text-slate-300 text-sm mt-1">Dari Excel, CSV, PDF, atau foto langsung ke katalog. Semua diproses di browser ini.</p>
     </div>
-</nav>
+</header>
 
-<main class="max-w-6xl mx-auto px-4 py-8 space-y-6">
+<main class="max-w-6xl mx-auto px-4 -mt-2 py-8 space-y-5">
 
     <!-- LANGKAH 1 -->
-    <section class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <h2 class="font-bold text-lg mb-1">1. Pilih file dari supplier</h2>
-        <p class="text-sm text-slate-500 mb-4">Format: Excel (.xls, .xlsx), .csv, PDF, atau foto/gambar (.jpg, .png). Boleh pilih beberapa file sekaligus (misalnya foto per halaman).</p>
+    <section class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
+        <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">1</span>Pilih file dari supplier</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Format: Excel (.xls, .xlsx), .csv, PDF, atau foto/gambar (.jpg, .png). Boleh pilih beberapa file sekaligus (misalnya foto per halaman).</p>
         <div class="grid sm:grid-cols-3 gap-4">
             <div class="sm:col-span-3">
                 <input id="fileInput" type="file" multiple accept=".xls,.xlsx,.xlsm,.ods,.csv,.pdf,.jpg,.jpeg,.png,.webp,.bmp"
-                    class="block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-blue-600 file:text-white file:font-medium hover:file:bg-blue-700">
+                    class="block w-full text-sm p-3 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-blue-400 transition cursor-pointer file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-blue-600 file:text-white file:font-semibold hover:file:bg-blue-700">
             </div>
             <label class="block">
-                <span class="text-sm font-semibold text-slate-700">Merek / Supplier</span>
-                <input id="merek" list="merekList" placeholder="mis. DAIHATSU" class="mt-1 w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl uppercase">
+                <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Merek / Supplier</span>
+                <input id="merek" list="merekList" placeholder="mis. DAIHATSU" class="mt-1 w-full p-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500 uppercase">
                 <datalist id="merekList"></datalist>
             </label>
             <label class="block">
-                <span class="text-sm font-semibold text-slate-700">Mulai berlaku</span>
-                <input id="tanggal" type="date" class="mt-1 w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Mulai berlaku</span>
+                <input id="tanggal" type="date" class="mt-1 w-full p-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500">
             </label>
             <label class="block">
-                <span class="text-sm font-semibold text-slate-700">Bahasa OCR (untuk gambar)</span>
-                <select id="ocrLang" class="mt-1 w-full p-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl">
+                <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Bahasa OCR (untuk gambar)</span>
+                <select id="ocrLang" class="mt-1 w-full p-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500">
                     <option value="eng">Inggris (kode & angka paling akurat)</option>
                     <option value="ind+eng">Indonesia + Inggris</option>
                 </select>
@@ -62,61 +77,61 @@
         </div>
         <div id="progress" class="hidden mt-4">
             <div class="text-sm text-blue-700 font-medium mb-1" id="progressText">Memproses…</div>
-            <div class="w-full bg-slate-100 rounded-full h-2"><div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all" style="width:0%"></div></div>
+            <div class="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-2"><div id="progressBar" class="bg-blue-600 h-2 rounded-full transition-all" style="width:0%"></div></div>
         </div>
     </section>
 
     <!-- LANGKAH 2 -->
-    <section id="step2" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <h2 class="font-bold text-lg mb-1">2. Periksa kolom</h2>
-        <p class="text-sm text-slate-500 mb-4">Kolom sudah ditebak otomatis. Kalau salah, ganti pilihannya. <span class="col-kode px-1 rounded">Biru</span> = kode, <span class="col-nama px-1 rounded">hijau</span> = nama, <span class="col-harga px-1 rounded">kuning</span> = harga.</p>
+    <section id="step2" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
+        <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">2</span>Periksa kolom</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Kolom sudah ditebak otomatis. Kalau salah, ganti pilihannya. <span class="col-kode px-1 rounded">Biru</span> = kode, <span class="col-nama px-1 rounded">hijau</span> = nama, <span class="col-harga px-1 rounded">kuning</span> = harga.</p>
         <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
         <div class="grid sm:grid-cols-4 gap-3 mb-4">
-            <label class="block"><span class="text-xs font-semibold text-slate-600">Kolom KODE</span><select id="mapKode" class="mapSel mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg"></select></label>
-            <label class="block"><span class="text-xs font-semibold text-slate-600">Kolom NAMA</span><select id="mapNama" class="mapSel mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg"></select></label>
-            <label class="block"><span class="text-xs font-semibold text-slate-600">Kolom HARGA (HET)</span><select id="mapHarga" class="mapSel mt-1 w-full p-2 text-sm border border-slate-200 rounded-lg"></select></label>
+            <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom KODE</span><select id="mapKode" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
+            <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom NAMA</span><select id="mapNama" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
+            <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom HARGA (HET)</span><select id="mapHarga" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
             <label class="flex items-end gap-2 pb-2"><input id="includeTable" type="checkbox" class="w-4 h-4"><span class="text-sm">Ikutkan sumber ini</span></label>
         </div>
-        <div class="text-xs font-semibold text-slate-500 mb-1">Data mentah (30 baris pertama)</div>
-        <div class="overflow-auto max-h-80 border border-slate-200 rounded-xl"><table id="rawTable" class="tbl text-xs w-full"></table></div>
+        <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data mentah (30 baris pertama)</div>
+        <div class="overflow-auto max-h-80 border border-slate-200 dark:border-slate-800 rounded-xl"><table id="rawTable" class="tbl text-xs w-full"></table></div>
     </section>
 
     <!-- LANGKAH 3 -->
-    <section id="step3" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <h2 class="font-bold text-lg mb-1">3. Pratinjau hasil</h2>
+    <section id="step3" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
+        <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">3</span>Pratinjau hasil</h2>
         <div id="summary" class="text-sm mb-3"></div>
-        <p class="text-xs text-slate-500 mb-2">Klik sel untuk memperbaiki (berguna untuk hasil OCR foto). Tampil maksimal 300 baris; semua baris tetap disimpan.</p>
+        <p class="text-xs text-slate-500 dark:text-slate-400 mb-2">Klik sel untuk memperbaiki (berguna untuk hasil OCR foto). Tampil maksimal 300 baris; semua baris tetap disimpan.</p>
         <div class="flex flex-wrap items-center gap-4 mb-2">
-            <input id="filterPreview" placeholder="Cari di pratinjau…" class="w-full sm:w-72 p-2 text-sm border border-slate-200 rounded-lg">
+            <input id="filterPreview" placeholder="Cari di pratinjau…" class="w-full sm:w-72 p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg">
             <label id="suspectWrap" class="hidden items-center gap-2 text-sm"><input id="onlySuspect" type="checkbox" class="w-4 h-4"> Tampilkan yang perlu dicek saja</label>
         </div>
-        <div class="overflow-auto max-h-[28rem] border border-slate-200 rounded-xl"><table id="previewTable" class="tbl text-sm w-full"></table></div>
+        <div class="overflow-auto max-h-[28rem] border border-slate-200 dark:border-slate-800 rounded-xl"><table id="previewTable" class="tbl text-sm w-full"></table></div>
         <details class="mt-4">
-            <summary class="text-sm font-semibold text-slate-600 cursor-pointer">Baris yang dilewati (<span id="skippedCount">0</span>)</summary>
-            <p class="text-xs text-slate-500 my-2">Baris tanpa kode atau tanpa harga (judul, catatan, dll). Periksa sekilas apakah ada barang yang terlewat.</p>
-            <div class="overflow-auto max-h-72 border border-slate-200 rounded-xl"><table id="skippedTable" class="tbl text-xs w-full"></table></div>
+            <summary class="text-sm font-semibold text-slate-600 dark:text-slate-400 cursor-pointer">Baris yang dilewati (<span id="skippedCount">0</span>)</summary>
+            <p class="text-xs text-slate-500 dark:text-slate-400 my-2">Baris tanpa kode atau tanpa harga (judul, catatan, dll). Periksa sekilas apakah ada barang yang terlewat.</p>
+            <div class="overflow-auto max-h-72 border border-slate-200 dark:border-slate-800 rounded-xl"><table id="skippedTable" class="tbl text-xs w-full"></table></div>
         </details>
     </section>
 
     <!-- LANGKAH 4 -->
-    <section id="step4" class="hidden bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-        <h2 class="font-bold text-lg mb-1">4. Simpan</h2>
-        <div class="text-sm mb-3">Nama file: <code id="outName" class="bg-slate-100 px-2 py-0.5 rounded"></code></div>
+    <section id="step4" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
+        <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">4</span>Simpan</h2>
+        <div class="text-sm mb-3">Nama file: <code id="outName" class="bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></code></div>
         <label class="flex items-center gap-2 text-sm mb-4"><input id="replaceOld" type="checkbox" checked class="w-4 h-4">
             Ganti daftar lama merek yang sama (daftar lama tidak lagi dipakai di pencarian)</label>
-        <div id="filesPreview" class="text-xs text-slate-600 mb-4"></div>
+        <div id="filesPreview" class="text-xs text-slate-600 dark:text-slate-400 mb-4"></div>
 
         <div class="grid md:grid-cols-2 gap-4">
-            <div class="border border-slate-200 rounded-xl p-4">
+            <div class="ring-1 ring-slate-200 dark:ring-slate-800 rounded-xl p-4">
                 <h3 class="font-semibold mb-1">A. Langsung ke GitHub (otomatis tayang)</h3>
-                <p class="text-xs text-slate-500 mb-3">Butuh token GitHub (lihat README). Situs akan ter-update dalam 1–2 menit.</p>
-                <input id="ghToken" type="password" placeholder="github_pat_…" class="w-full p-2 text-sm border border-slate-200 rounded-lg mb-2">
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Butuh token GitHub (lihat README). Situs akan ter-update dalam 1–2 menit.</p>
+                <input id="ghToken" type="password" placeholder="github_pat_…" class="w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg mb-2">
                 <label class="flex items-center gap-2 text-xs mb-3"><input id="rememberToken" type="checkbox" class="w-4 h-4"> Ingat token di browser ini</label>
                 <button id="btnGithub" class="w-full px-4 py-2.5 bg-green-600 hover:bg-green-700 text-white font-medium text-sm rounded-xl">Simpan ke GitHub</button>
             </div>
-            <div class="border border-slate-200 rounded-xl p-4">
+            <div class="ring-1 ring-slate-200 dark:ring-slate-800 rounded-xl p-4">
                 <h3 class="font-semibold mb-1">B. Unduh file</h3>
-                <p class="text-xs text-slate-500 mb-3">Unduh 2 file lalu upload manual ke folder <code>data/</code> di GitHub (timpa <code>files.json</code>).</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mb-3">Unduh 2 file lalu upload manual ke folder <code>data/</code> di GitHub (timpa <code>files.json</code>).</p>
                 <button id="btnDownload" class="w-full px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium text-sm rounded-xl">Unduh JSON + files.json</button>
             </div>
         </div>
@@ -472,7 +487,7 @@ function allItems() { return state.tables.filter(t => t.include).flatMap(t => t.
 // ---------- tampilan ----------
 function renderTabs() {
     $('tabs').innerHTML = state.tables.map((t, i) => `
-        <button data-i="${i}" class="tab px-3 py-1.5 rounded-lg text-xs font-medium border ${i === state.active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white border-slate-200 hover:bg-slate-50'} ${t.include ? '' : 'opacity-50'}">
+        <button data-i="${i}" class="tab px-3 py-1.5 rounded-lg text-xs font-medium border ${i === state.active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'} ${t.include ? '' : 'opacity-50'}">
             ${esc(t.name)}${t.ocr ? ' (OCR)' : ''} · ${fmt(t.items.length)} barang
         </button>`).join('');
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.active = +b.dataset.i; renderAll(); });
@@ -488,7 +503,7 @@ function renderMapping() {
     $('includeTable').checked = t.include;
 
     const cls = c => c === t.map.kode ? 'col-kode' : c === t.map.nama ? 'col-nama' : c === t.map.harga ? 'col-harga' : '';
-    let html = '<thead><tr class="bg-slate-100"><th>#</th>' + Array.from({ length: ncol }, (_, c) => `<th class="${cls(c)}">${colName(c)}</th>`).join('') + '</tr></thead><tbody>';
+    let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800"><th>#</th>' + Array.from({ length: ncol }, (_, c) => `<th class="${cls(c)}">${colName(c)}</th>`).join('') + '</tr></thead><tbody>';
     t.rows.slice(0, 30).forEach((r, i) => {
         html += `<tr class="${i === t.map.headerRow ? 'font-bold' : ''}"><td class="text-slate-400">${i + 1}</td>` +
             Array.from({ length: ncol }, (_, c) => `<td class="${cls(c)}">${esc(r[c])}</td>`).join('') + '</tr>';
@@ -523,7 +538,7 @@ function renderPreview() {
         (noName ? ` · <span class="text-amber-600">${fmt(noName)} tanpa nama</span>` : '') +
         (nSuspect ? ` · <span class="bg-yellow-100 px-1 rounded">${fmt(nSuspect)} baris hasil OCR perlu dicek</span> (ditandai kuning; bandingkan dengan dokumen asli)` : '');
 
-    let html = '<thead><tr class="bg-slate-100 text-left"><th>No</th><th>Kode</th><th>Nama</th><th class="text-right">Harga</th></tr></thead><tbody>';
+    let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th class="text-right">Harga</th></tr></thead><tbody>';
     shown.forEach((it, n) => {
         html += `<tr data-src="${it._src}" data-row="${it._row}" class="${it._suspect ? 'suspect' : ''}"><td class="text-slate-400">${n + 1}</td>
             <td contenteditable data-f="kode" class="font-semibold">${esc(it.kode)}</td>
@@ -563,7 +578,7 @@ function renderSave() {
     if (!name) { $('filesPreview').textContent = ''; return; }
     const before = state.fileList, after = newFileList(before);
     const removed = before.filter(f => !after.includes(f));
-    $('filesPreview').innerHTML = `Daftar aktif setelah disimpan: ${after.map(f => `<code class="${f === name ? 'bg-green-100' : 'bg-slate-100'} px-1 rounded">${esc(f)}</code>`).join(' ')}` +
+    $('filesPreview').innerHTML = `Daftar aktif setelah disimpan: ${after.map(f => `<code class="${f === name ? 'bg-green-100' : 'bg-slate-100 dark:bg-slate-800'} px-1 rounded">${esc(f)}</code>`).join(' ')}` +
         (removed.length ? `<br>Tidak dipakai lagi: ${removed.map(f => `<code class="bg-red-50 text-red-700 px-1 rounded line-through">${esc(f)}</code>`).join(' ')}` : '');
 }
 
