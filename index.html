@@ -986,6 +986,7 @@ function bukaDialogPemilik() {
     $('pemilikIsi').classList.toggle('hidden', !pemilik.aktif);
     if (pemilik.aktif) renderPemilikIsi();
     $('pemilikMsg').textContent = '';
+    if (!pemilik.aktif && !kriptoTersedia()) { $('pemilikMsg').className = 'text-xs text-rose-700 dark:text-rose-300'; $('pemilikMsg').innerHTML = peringatanKriptoHTML(); }
     if (!$('pemilikDlg').open) $('pemilikDlg').showModal();
     if (!pemilik.aktif) $('pemilikPw').focus();
 }
@@ -1027,7 +1028,8 @@ $('pemilikForm').addEventListener('submit', async e => {
         bukaDialogPemilik();
     } catch (err) {
         $('pemilikMsg').className = 'text-xs text-rose-700 dark:text-rose-300';
-        $('pemilikMsg').textContent = err.message === 'PASSWORD_SALAH' ? 'Password salah.' : err.message;
+        if (err.kode === 'KRIPTO_TIDAK_ADA') $('pemilikMsg').innerHTML = peringatanKriptoHTML();
+        else $('pemilikMsg').textContent = err.message === 'PASSWORD_SALAH' ? 'Password salah.' : err.message;
     }
 });
 try { const pw = localStorage.getItem('pemilikPw'); if (pw) bukaPemilik(pw, true, true).catch(() => {}); } catch (e) {}
