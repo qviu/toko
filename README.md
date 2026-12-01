@@ -90,6 +90,15 @@ File disimpan sebagai `data/YYMMDD_merek.json` dan dicatat di `riwayat.json`. Da
 - OCR foto paling akurat untuk foto lurus, terang, dan tajam. Kalau supplier punya versi Excel/PDF asli, pakai itu.
 - Format JSON: `[{"kode": "...", "nama": "...", "harga": 123000, "berlaku": "2026-04-01"}]` (`berlaku` opsional; kalau tidak ada, tanggal diambil dari nama file `YYMMDD_merek.json` atau `YYMMDD_merek.update.json`). Kalau satu kode muncul di beberapa file aktif, yang dipakai adalah tanggal berlaku terbaru yang sudah lewat; kalau tanggalnya sama, file yang lebih baru menang.
 
+## Cetak bolak-balik untuk dijilid/distapler
+
+Jendela **Cetak daftar** dan **Dot matrix** punya pilihan **"Bolak-balik + margin jilid"**. Kalau dicentang, margin dalamnya dibuat lebar dan bergantian sisi: kiri di halaman ganjil, kanan di halaman genap. Margin ini 25 mm untuk cetak biasa (A4) dan 0,75" untuk dot matrix. Setelah dicetak bolak-balik, semua margin lebar berkumpul di tepi yang distapler, seperti buku.
+
+- Di jendela cetak browser, pilih **Two-sided / Cetak bolak-balik (flip on long edge)** dan matikan **Headers and footers**.
+- Cetak biasa diberi nomor halaman di bawah tengah.
+- Pilihan ini diingat oleh browser.
+- Untuk dot matrix, ukuran huruf otomatis dikecilkan kalau 80/136 kolom tidak muat di lebar kertas (mis. A4). Margin jilid tidak berlaku untuk file `.txt`.
+
 ## Cetak ke printer dot matrix
 
 Di halaman cek harga, klik **Dot matrix** (di sebelah "Cetak daftar"):
