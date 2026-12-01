@@ -555,7 +555,15 @@ function buildItems(t) {
         }
         const kodeOk = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && !RX.kode.test(kode);
         const ok = kodeOk && (harga > 0 || diskon > 0);
-        if (ok) items.push({ kode, nama, harga, ...(diskon ? { diskon } : {}), berlaku, _src: t.idx, _row: i });
+        const ekstra = {};
+        if (isKampanye() && t.kolomK) {
+            const k = t.kolomK, ambil = c => c >= 0 ? r[c] : '';
+            if (k.merek >= 0 && clean(ambil(k.merek))) ekstra.merek = clean(ambil(k.merek)).toUpperCase();
+            if (k.kodeSup >= 0 && clean(ambil(k.kodeSup))) ekstra.kodeSupplier = clean(ambil(k.kodeSup)).toUpperCase();
+            if (k.normal >= 0 && parsePrice(ambil(k.normal))) ekstra.normal = parsePrice(ambil(k.normal));
+            if (k.qty >= 0 && ambil(k.qty) !== '') { const q = parseInt(String(ambil(k.qty)).replace(/[^0-9]/g, ''), 10); if (q >= 0) ekstra.qty = q; }
+        }
+        if (ok) items.push({ kode, nama, harga, ...(diskon ? { diskon } : {}), ...ekstra, berlaku, _src: t.idx, _row: i });
         else if (r.some(v => v !== '' && v != null)) skipped.push({ row: r, i, src: t.name });
     });
     t.items = items; t.skipped = skipped;
@@ -643,6 +651,33 @@ function cariKolomPersen(t) {
     return best;
 }
 
+/**
+ * Kolom tambahan khusus file kampanye: merek per baris, kode supplier, harga normal supplier, qty.
+ * Satu daftar kampanye sering berisi beberapa merek dan kode internal supplier (mis. "M-D04111-BZ945-000").
+ */
+const MEREK_UMUM = ['DAIHATSU', 'TOYOTA', 'SUZUKI', 'ISUZU', 'MITSUBISHI', 'HONDA', 'NISSAN', 'HYUNDAI', 'KIA', 'MAZDA', 'WULING', 'CHERY', 'HINO', 'GW', 'INDOPARTS'];
+function kolomKampanye(t) {
+    const hdr = t.map.headerRow >= 0 ? t.rows[t.map.headerRow].map(v => String(v ?? '')) : [];
+    const data = t.rows.slice(t.map.headerRow + 1, t.map.headerRow + 500).filter(r => r.some(v => v !== '' && v != null));
+    const ncol = Math.max(0, ...data.map(r => r.length));
+    const dipakai = new Set([t.map.kode, t.map.nama, t.map.harga, t.map.tgl]);
+    const merekDikenal = new Set([...MEREK_UMUM, ...state.fileList.map(f => merekFromFile(f).replace(/-/g, ' ').toUpperCase())]);
+    const cari = (rxJudul, cekIsi) => {
+        for (let c = 0; c < ncol; c++) if (!dipakai.has(c) && rxJudul.test(hdr[c] || '')) { dipakai.add(c); return c; }
+        if (cekIsi) for (let c = 0; c < ncol; c++) {
+            if (dipakai.has(c)) continue;
+            if (data.filter(r => cekIsi(r[c])).length / Math.max(1, data.length) > 0.6) { dipakai.add(c); return c; }
+        }
+        return -1;
+    };
+    return {
+        merek: cari(/^(merek|merk|brand|make)$/i, v => merekDikenal.has(clean(v).toUpperCase())),
+        kodeSup: cari(/(kode\s*supplier|supplier\s*code|item\s*code|kode\s*item)/i),
+        normal: cari(/(harga\s*normal|normal|sales|list\s*price|price\s*list|pricelist|harga\s*jual)/i),
+        qty: cari(/^(qty|stok|stock|jumlah|inv\.?\s*qty|avail)/i),
+    };
+}
+
 /** Hitung ulang semua tabel (mis. setelah ganti mode / jenis potongan kampanye). */
 function bangunUlang() {
     for (const t of state.tables) {
@@ -655,6 +690,7 @@ function bangunUlang() {
                 if (t.mapAsli.harga < 0) $('kJenis').value = 'persen';
             }
             t.map.harga = $('kJenis').value === 'persen' && persen >= 0 ? persen : t.mapAsli.harga;
+            t.kolomK = kolomKampanye(t);
         } else t.map.harga = t.mapAsli.harga;
         buildItems(t); t.include = t.items.length > 0;
     }
@@ -726,8 +762,9 @@ function markSuspects(items) {
 }
 
 function nilaiKampanyeHTML(it) {
-    const net = it._lama ? hargaKampanye(it, it._lama) : it.harga;
-    const pct = it._lama && net ? Math.round((1 - net / it._lama) * 1000) / 10 : it.diskon;
+    const dasar = (!it.merek || it.merek === merekNama()) && it._lama ? it._lama : it.normal;   // HET kalau ada, kalau tidak harga normal supplier
+    const net = dasar ? hargaKampanye(it, dasar) : it.harga;
+    const pct = dasar && net ? Math.round((1 - net / dasar) * 1000) / 10 : it.diskon;
     return `${net ? fmt(net) : ''} ${pct ? `<span class="text-xs text-violet-700 dark:text-violet-300">(−${pct.toLocaleString('id-ID')}%)</span>` : ''}`;
 }
 
@@ -1042,7 +1079,14 @@ async function gh(path, opts = {}) {
 }
 
 // ---------- kampanye pemilik (terenkripsi) ----------
-function merekNama() { return clean($('merek').value).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim(); }
+function merekNama() {
+    const isian = clean($('merek').value).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+    if (isian || !isKampanye()) return isian;
+    // kampanye multi-merek tanpa isian merek: pakai merek terbanyak di kolom merek file
+    const hitung = {};
+    itemsFile().forEach(i => { if (i.merek) hitung[i.merek] = (hitung[i.merek] || 0) + 1; });
+    return Object.entries(hitung).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+}
 
 /** Ambil file terenkripsi: lewat GitHub (kalau ada token) atau dari situs. null kalau belum ada. */
 async function ambilKampanyeEnc() {
@@ -1079,7 +1123,7 @@ async function simpanKampanyeEnc(data, password, sha, lewatGithub) {
 async function simpanKampanye(lewatGithub) {
     const status = $('saveStatus');
     const supplier = clean($('kSupplier').value), nama = clean($('kNama').value), mulai = $('kMulai').value, selesai = $('kSelesai').value, pw = $('kPass').value;
-    if (!merekNama()) { alert('Isi merek / supplier dulu.'); $('merek').focus(); return; }
+    if (!merekNama()) { alert('Isi merek barang dulu (atau sertakan kolom Merek di file).'); $('merek').focus(); return; }
     if (!supplier) { alert('Isi nama supplier / distributor pemberi kampanye.'); $('kSupplier').focus(); return; }
     if (!nama) { alert('Isi nama kampanye.'); $('kNama').focus(); return; }
     if (!mulai || !selesai || selesai < mulai) { alert('Isi periode kampanye (tanggal selesai tidak boleh sebelum tanggal mulai).'); return; }
@@ -1096,7 +1140,10 @@ async function simpanKampanye(lewatGithub) {
         const k = {
             id: lama >= 0 ? data.kampanye[lama].id : Date.now().toString(36), nama, supplier, merek: merekNama(), mulai, selesai,
             catatan: clean($('kCatatan').value), jenis: $('kJenis').value,
-            items: itemsFile().map(i => ({ kode: i.kode, nama: i.nama, ...(i.diskon ? { diskon: i.diskon } : { harga: i.harga }) })),
+            items: itemsFile().map(i => ({ kode: i.kode, nama: i.nama, ...(i.diskon ? { diskon: i.diskon } : { harga: i.harga }),
+                ...(i.merek && i.merek !== merekNama() ? { merek: i.merek } : {}),
+                ...(i.kodeSupplier && i.kodeSupplier !== i.kode ? { kodeSupplier: i.kodeSupplier } : {}),
+                ...(i.normal ? { normal: i.normal } : {}), ...(i.qty != null ? { qty: i.qty } : {}) })),
         };
         if (lama >= 0) data.kampanye[lama] = k; else data.kampanye.push(k);
         isiDaftarSupplier(data);

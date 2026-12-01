@@ -315,7 +315,8 @@ async function cariHargaBarang(rawKeywords) {
         const k = normalizeText(raw);
         if (!k) continue;
         const list = [];
-        for (const b of dataBarang) {
+        const sumber = pemilik.aktif && pemilik.ekstra.length ? dataBarang.concat(pemilik.ekstra) : dataBarang;
+        for (const b of sumber) {
             if (b._k.includes(k) || b._n.includes(k)) list.push(b);
         }
         // kode yang persis sama tampil paling atas
@@ -386,6 +387,7 @@ function cardHTML(b, i) {
                 <span class="text-2xl font-extrabold tracking-tight ${b.status ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
             </button>
             <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>`
+            : b._kampanyeSaja ? `<span class="text-xs font-semibold text-violet-700 dark:text-violet-300">🔒 Tidak ada di daftar HET · hanya terlihat di mode pemilik</span>`
             : `<span class="text-sm font-semibold text-slate-400">Harga tidak tersedia</span>`}
         </div>
         ${b._next ? `
@@ -393,11 +395,11 @@ function cardHTML(b, i) {
             <span>Mulai ${esc(b._next.berlaku)}</span>
             <b class="text-sm">${b._next.harga > b.harga ? '▲' : b._next.harga < b.harga ? '▼' : ''} Rp ${rupiah(b._next.harga)}</b>
         </div>` : ''}
-        <button type="button" class="riwayat-btn mt-3 -mb-1 self-start inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition"
+        ${b._kampanyeSaja ? '' : `<button type="button" class="riwayat-btn mt-3 -mb-1 self-start inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-blue-600 dark:text-slate-400 dark:hover:text-blue-400 transition"
             data-merek="${esc(b.merek)}" data-k="${esc(b._k)}" data-n="${esc(b._n)}" data-kode="${esc(b.kode)}" data-nama="${esc(b.nama)}">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-1v5l3 2"/></svg>
             Riwayat harga
-        </button>
+        </button>`}
     </article>`;
 }
 
@@ -490,7 +492,8 @@ $('btnPrint').addEventListener('click', cetakHasil);
 $('btnPrintDot').addEventListener('click', cetakDotMatrix);
 
 function cetakHasil() {
-    const data = activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian;
+    // barang yang hanya ada di kampanye (mode pemilik) tidak ikut dicetak untuk pelanggan
+    const data = (activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian).filter(b => !b._kampanyeSaja);
     if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
 
     const dataDisortir = [...data].sort((a, b) => a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
@@ -827,7 +830,8 @@ function susunHalamanDotMatrix(data, opsi) {
 }
 
 function cetakDotMatrix() {
-    const data = activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian;
+    // barang yang hanya ada di kampanye (mode pemilik) tidak ikut dicetak untuk pelanggan
+    const data = (activeBrand ? lastHasilPencarian.filter(b => b.merek === activeBrand) : lastHasilPencarian).filter(b => !b._kampanyeSaja);
     if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
 
     const win = window.open('', '', 'width=980,height=760');
@@ -887,19 +891,33 @@ function cetakDotMatrix() {
 // ================= MODE PEMILIK (kampanye terenkripsi) =================
 // data/kampanye.enc.json dienkripsi dengan password pemilik (lihat js/rahasia.js).
 // Pengunjung biasa tidak bisa membaca isinya; info kampanye hanya muncul setelah password dimasukkan.
-const pemilik = { aktif: false, kampanye: [], idx: new Map() };
+const pemilik = { aktif: false, kampanye: [], idx: new Map(), ekstra: [] };
 
-function bangunIndexKampanye() {
+/**
+ * Indeks kampanye per merek+kode. Satu kampanye bisa berisi beberapa merek (merek per barang).
+ * Barang kampanye yang tidak ada di daftar HET (mis. merek tanpa daftar HET) dibuatkan kartu
+ * tersendiri yang hanya muncul di pencarian mode pemilik.
+ */
+async function bangunIndexKampanye() {
     const today = hariIni();
     pemilik.idx = new Map();
+    const info = new Map();
     for (const k of pemilik.kampanye) {
         if (k.selesai < today) continue;                       // kampanye yang sudah lewat tidak ditampilkan
         for (const it of k.items) {
-            const key = k.merek + '|' + normalizeText(it.kode);
+            const merek = (it.merek || k.merek || '').toUpperCase();
+            const key = merek + '|' + normalizeText(it.kode);
             const list = pemilik.idx.get(key) || [];
             list.push({ k, it }); pemilik.idx.set(key, list);
+            if (!info.has(key)) info.set(key, { kode: it.kode, nama: it.nama, merek, kodeSup: it.kodeSupplier || '' });
         }
     }
+    const katalog = await getDataBarang();
+    const ada = new Set(katalog.map(b => b.merek + '|' + b._k));
+    pemilik.ekstra = [...info.entries()].filter(([key]) => !ada.has(key)).map(([, v]) => ({
+        kode: v.kode, nama: v.nama || '-', merek: v.merek, harga: 0, berlaku: '-', _tgl: '', _kampanyeSaja: true,
+        _k: normalizeText(v.kode), _n: normalizeText(v.nama) + normalizeText(v.kodeSup),
+    }));
 }
 
 /**
@@ -912,8 +930,9 @@ function kampanyeHTML(b) {
     if (!list) return '';
     const today = hariIni();
     const entri = list.map(({ k, it }) => {
-        const net = hargaKampanye(it, b.harga);
-        return { k, net, pct: b.harga && net ? Math.round((1 - net / b.harga) * 1000) / 10 : it.diskon, nanti: k.mulai > today };
+        const dasar = b.harga || it.normal || 0;                // HET; kalau tidak ada di HET, harga normal supplier
+        const net = hargaKampanye(it, dasar);
+        return { k, it, net, dasar, pct: dasar && net ? Math.round((1 - net / dasar) * 1000) / 10 : it.diskon, nanti: k.mulai > today };
     });
     const aktif = entri.filter(e => !e.nanti).sort((a, c) => (a.net || Infinity) - (c.net || Infinity));
     const nanti = entri.filter(e => e.nanti).sort((a, c) => a.k.mulai.localeCompare(c.k.mulai));
@@ -927,9 +946,10 @@ function kampanyeHTML(b) {
                 <div class="flex items-start gap-1 font-bold min-w-0"><svg class="w-3 h-3 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>${esc(k.supplier || 'Supplier tidak disebut')}</span></div>
                 ${termurah ? '<span class="shrink-0 text-[10px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded bg-violet-600 text-white">Termurah</span>' : ''}
             </div>
-            <div class="opacity-90 mt-0.5">${esc(k.nama)}</div>
+            <div class="opacity-90 mt-0.5">${esc(k.nama)}${e.it.kodeSupplier ? ` · kode supplier <span class="font-mono">${esc(e.it.kodeSupplier)}</span>` : ''}</div>
             <div class="mt-1 text-base font-extrabold">${net ? 'Rp ' + rupiah(net) : ''}${pct ? ` <span class="text-xs font-semibold">(−${pct.toLocaleString('id-ID')}%)</span>` : ''}</div>
             <div class="opacity-80">${e.nanti ? 'Mulai ' + formatTanggal(k.mulai, true) + ' · ' : ''}s/d ${formatTanggal(k.selesai, true)}${k.catatan ? ' · ' + esc(k.catatan) : ''}</div>
+            ${(!b.harga && e.it.normal) || e.it.qty != null ? `<div class="opacity-80">${!b.harga && e.it.normal ? `Harga normal supplier Rp ${rupiah(e.it.normal)}` : ''}${!b.harga && e.it.normal && e.it.qty != null ? ' · ' : ''}${e.it.qty != null ? `Qty ${rupiah(e.it.qty)}` : ''}</div>` : ''}
         </button>`;
     }).join('');
 }
@@ -973,14 +993,17 @@ async function bukaPemilik(pw, ingat, diam) {
     if (!res.ok) throw new Error('Belum ada data kampanye. Tambahkan lewat halaman impor (mode "Kampanye pemilik").');
     const data = await dekripsi(await res.json(), pw);
     pemilik.aktif = true; pemilik.kampanye = data.kampanye || [];
-    bangunIndexKampanye();
+    await bangunIndexKampanye();
     try { ingat ? localStorage.setItem('pemilikPw', pw) : (!diam && localStorage.removeItem('pemilikPw')); } catch (e) {}
     $('pemilikChip').classList.remove('hidden'); $('pemilikChip').classList.add('inline-flex');
     tampilkanHasilPencarian();
 }
 
 function kunciPemilik() {
-    pemilik.aktif = false; pemilik.kampanye = []; pemilik.idx = new Map();
+    pemilik.aktif = false; pemilik.kampanye = []; pemilik.idx = new Map(); pemilik.ekstra = [];
+    // buang kartu barang khusus kampanye dari hasil yang sedang tampil
+    lastGroups.forEach(g => g.items = g.items.filter(x => !x._kampanyeSaja));
+    lastHasilPencarian = lastHasilPencarian.filter(x => !x._kampanyeSaja);
     try { localStorage.removeItem('pemilikPw'); } catch (e) {}
     $('pemilikChip').classList.add('hidden'); $('pemilikChip').classList.remove('inline-flex');
     $('pemilikDlg').close();
