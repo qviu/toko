@@ -16,17 +16,18 @@
     <script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
     <!-- OCR untuk gambar / PDF hasil scan -->
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+    <script src="js/tanggal.js"></script>
     <style>
         .tbl td, .tbl th { padding: 6px 10px; border-bottom: 1px solid rgb(148 163 184 / .2); white-space: nowrap; }
         .tbl thead th { position: sticky; top: 0; z-index: 1; }
         .hero-bg { background: radial-gradient(50rem 20rem at 85% -40%, rgba(37, 99, 235, .45), transparent 60%), #0b1220; }
         @media (prefers-color-scheme: dark) {
             .col-kode { background: rgb(37 99 235 / .18) !important; } .col-nama { background: rgb(22 163 74 / .18) !important; }
-            .col-harga { background: rgb(217 119 6 / .2) !important; } .suspect td { background: rgb(202 138 4 / .2) !important; }
+            .col-harga { background: rgb(217 119 6 / .2) !important; } .col-tgl { background: rgb(147 51 234 / .2) !important; } .suspect td { background: rgb(202 138 4 / .2) !important; }
         }
         .tbl td[contenteditable]:focus { outline: 2px solid #3b82f6; background: #eff6ff; }
         .suspect td { background: #fef9c3; }
-        .col-kode { background: #dbeafe; } .col-nama { background: #dcfce7; } .col-harga { background: #fef3c7; }
+        .col-kode { background: #dbeafe; } .col-nama { background: #dcfce7; } .col-harga { background: #fef3c7; } .col-tgl { background: #f3e8ff; }
     </style>
 </head>
 <body class="bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-800 dark:text-slate-200 antialiased font-sans">
@@ -64,7 +65,7 @@
                 <datalist id="merekList"></datalist>
             </label>
             <label class="block">
-                <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Mulai berlaku</span>
+                <span class="text-sm font-semibold text-slate-700 dark:text-slate-300">Tanggal daftar <span class="font-normal text-slate-400">(dipakai kalau baris tidak punya tanggal)</span></span>
                 <input id="tanggal" type="date" class="mt-1 w-full p-2.5 text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-4 focus:ring-blue-500/15 focus:border-blue-500">
             </label>
             <label class="block">
@@ -84,12 +85,13 @@
     <!-- LANGKAH 2 -->
     <section id="step2" class="hidden bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl ring-1 ring-slate-200 dark:ring-slate-800 shadow-sm">
         <h2 class="font-bold text-lg mb-1 flex items-center gap-2.5"><span class="grid place-items-center w-7 h-7 rounded-full bg-blue-600 text-white text-sm">2</span>Periksa kolom</h2>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Kolom sudah ditebak otomatis. Kalau salah, ganti pilihannya. <span class="col-kode px-1 rounded">Biru</span> = kode, <span class="col-nama px-1 rounded">hijau</span> = nama, <span class="col-harga px-1 rounded">kuning</span> = harga.</p>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-4">Kolom sudah ditebak otomatis. Kalau salah, ganti pilihannya. <span class="col-kode px-1 rounded">Biru</span> = kode, <span class="col-nama px-1 rounded">hijau</span> = nama, <span class="col-harga px-1 rounded">kuning</span> = harga, <span class="col-tgl px-1 rounded">ungu</span> = tanggal berlaku per barang (kalau supplier mencantumkannya).</p>
         <div id="tabs" class="flex flex-wrap gap-2 mb-4"></div>
-        <div class="grid sm:grid-cols-4 gap-3 mb-4">
+        <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
             <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom KODE</span><select id="mapKode" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
             <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom NAMA</span><select id="mapNama" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
             <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom HARGA (HET)</span><select id="mapHarga" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
+            <label class="block"><span class="text-xs font-semibold text-slate-600 dark:text-slate-400">Kolom TANGGAL BERLAKU <span class="font-normal">(opsional)</span></span><select id="mapTgl" class="mapSel mt-1 w-full p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg"></select></label>
             <label class="flex items-end gap-2 pb-2"><input id="includeTable" type="checkbox" class="w-4 h-4"><span class="text-sm">Ikutkan sumber ini</span></label>
         </div>
         <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 mb-1">Data mentah (30 baris pertama)</div>
@@ -423,7 +425,10 @@ const RX = {
     harga: /(het|harga|price|hrg|retail|eceran|\bhj\b)/i,
     hargaBaru: /(baru|new|terbaru|20\d\d)/i,
     hargaJelek: /(lama|old|beli|net|dpp|disc|diskon|selisih|naik|%)/i,
+    tgl: /(berlaku|tanggal|tgl|effective|eff\.?\s*date|valid|mulai|start|date)/i,
 };
+
+const MAP_SEL = [['mapKode', 'kode'], ['mapNama', 'nama'], ['mapHarga', 'harga'], ['mapTgl', 'tgl']];
 
 function guessMapping(rows) {
     const ncol = Math.max(0, ...rows.map(r => r.length));
@@ -439,16 +444,18 @@ function guessMapping(rows) {
     const data = rows.slice(headerRow + 1, headerRow + 1 + 2000);
     const stat = [];
     for (let c = 0; c < ncol; c++) {
-        let kode = 0, price = 0, text = 0, n = 0, len = 0;
+        let kode = 0, price = 0, text = 0, n = 0, len = 0, tgl = 0, tglNum = 0;
         for (const r of data) {
             const v = r[c]; if (v === '' || v == null) continue; n++;
             const s = String(v);
             if (looksLikeKode(s)) kode += /[a-z\-]/i.test(s) ? 1 : (s.length >= 6 && typeof v !== 'number' ? 0.6 : 0.1);
-            if (parsePrice(v) >= 100 && !/[a-z]/i.test(s.replace(/^(rp|idr)\.?/i, '')) && !/-/.test(s)) price += 1;
+            if (miripTanggal(v)) tgl += 1;
+            else if (typeof v === 'number' && parseTanggal(v)) tglNum += 1;
+            if (!miripTanggal(v) && parsePrice(v) >= 100 && !/[a-z]/i.test(s.replace(/^(rp|idr)\.?/i, '')) && !/-/.test(s)) price += 1;
             if (hasLetters(s)) { text += 1; len += s.length; }
         }
         const N = Math.max(1, data.length);
-        stat.push({ kode: kode / N, price: price / N, text: text / N, avgLen: text ? len / text : 0 });
+        stat.push({ kode: kode / N, price: price / N, text: text / N, avgLen: text ? len / text : 0, tgl: tgl / N, tglAny: (tgl + tglNum) / N });
     }
 
     const hdr = headerRow >= 0 ? rows[headerRow].map(v => String(v)) : [];
@@ -456,27 +463,31 @@ function guessMapping(rows) {
     const pick = (cands) => { const c = cands.find(c => c >= 0 && !used.has(c)); if (c != null && c >= 0) used.add(c); return c ?? -1; };
     const byHeader = k => hdr.map((v, i) => RX[k].test(v) && v.length < 40 ? i : -1).filter(i => i >= 0);
 
+    // tanggal berlaku: dari judul kolom (angka seri Excel juga dihitung), atau kolom berisi teks tanggal
+    const tgl = pick([...byHeader('tgl').filter(i => !RX.harga.test(hdr[i]) && stat[i]?.tglAny > 0.3), ...stat.map((s, i) => i).filter(i => stat[i].tgl > 0.5).sort((a, b) => stat[b].tgl - stat[a].tgl)]);
+
     // harga: dari judul (utamakan "baru", hindari "lama"), lalu dari isi (paling kanan kalau seri)
     const hCands = byHeader('harga').filter(i => stat[i]?.price > 0.2)
         .sort((a, b) => (RX.hargaJelek.test(hdr[a]) - RX.hargaJelek.test(hdr[b])) || (RX.hargaBaru.test(hdr[b]) - RX.hargaBaru.test(hdr[a])) || b - a);
     const harga = pick([...hCands, ...stat.map((s, i) => i).filter(i => stat[i].price > 0.2).sort((a, b) => (stat[b].price - stat[a].price) > 0.1 ? 1 : (stat[a].price - stat[b].price) > 0.1 ? -1 : b - a)]);
     const kode = pick([...byHeader('kode').filter(i => stat[i]?.kode > 0.2), ...stat.map((s, i) => i).filter(i => stat[i].kode > 0.2).sort((a, b) => stat[b].kode - stat[a].kode)]);
     const nama = pick([...byHeader('nama').filter(i => stat[i]?.text > 0.2), ...stat.map((s, i) => i).filter(i => stat[i].text > 0.2).sort((a, b) => stat[b].text * stat[b].avgLen - stat[a].text * stat[a].avgLen)]);
-    return { kode, nama, harga, headerRow };
+    return { kode, nama, harga, tgl, headerRow };
 }
 
 // ---------- baris -> barang ----------
 function buildItems(t) {
     const items = [], skipped = [];
-    const { kode: kc, nama: nc, harga: hc } = t.map;
+    const { kode: kc, nama: nc, harga: hc, tgl: tc } = t.map;
     t.rows.forEach((r, i) => {
         if (i <= t.map.headerRow) return;
         const e = t.edits[i] || {};
         const kode = clean(e.kode ?? (kc >= 0 ? r[kc] : '')).toUpperCase();
         const nama = clean(e.nama ?? (nc >= 0 ? r[nc] : ''));
         const harga = e.harga != null ? parsePrice(e.harga) : (hc >= 0 ? parsePrice(r[hc]) : 0);
+        const berlaku = e.berlaku != null ? parseTanggal(e.berlaku) : (tc >= 0 ? parseTanggal(r[tc]) : '');
         const ok = kode.replace(/[^a-z0-9]/ig, '').length >= 3 && /\d/.test(kode) && harga > 0 && !RX.kode.test(kode);
-        if (ok) items.push({ kode, nama, harga, _src: t.idx, _row: i });
+        if (ok) items.push({ kode, nama, harga, berlaku, _src: t.idx, _row: i });
         else if (r.some(v => v !== '' && v != null)) skipped.push({ row: r, i, src: t.name });
     });
     t.items = items; t.skipped = skipped;
@@ -499,10 +510,10 @@ function renderMapping() {
     const sample = c => { const r = t.rows.slice(t.map.headerRow + 1).find(r => r[c] !== '' && r[c] != null); return r ? String(r[c]).slice(0, 25) : ''; };
     const opts = '<option value="-1">— tidak ada —</option>' + Array.from({ length: ncol }, (_, c) =>
         `<option value="${c}">Kolom ${colName(c)}${t.map.headerRow >= 0 && t.rows[t.map.headerRow][c] ? ' · ' + esc(String(t.rows[t.map.headerRow][c]).slice(0, 20)) : ''} — ${esc(sample(c))}</option>`).join('');
-    for (const [id, k] of [['mapKode', 'kode'], ['mapNama', 'nama'], ['mapHarga', 'harga']]) { $(id).innerHTML = opts; $(id).value = t.map[k]; }
+    for (const [id, k] of MAP_SEL) { $(id).innerHTML = opts; $(id).value = t.map[k]; }
     $('includeTable').checked = t.include;
 
-    const cls = c => c === t.map.kode ? 'col-kode' : c === t.map.nama ? 'col-nama' : c === t.map.harga ? 'col-harga' : '';
+    const cls = c => c === t.map.kode ? 'col-kode' : c === t.map.nama ? 'col-nama' : c === t.map.harga ? 'col-harga' : c === t.map.tgl ? 'col-tgl' : '';
     let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800"><th>#</th>' + Array.from({ length: ncol }, (_, c) => `<th class="${cls(c)}">${colName(c)}</th>`).join('') + '</tr></thead><tbody>';
     t.rows.slice(0, 30).forEach((r, i) => {
         html += `<tr class="${i === t.map.headerRow ? 'font-bold' : ''}"><td class="text-slate-400">${i + 1}</td>` +
@@ -531,18 +542,30 @@ function renderPreview() {
     let shown = q ? items.filter(it => (it.kode + ' ' + it.nama).toLowerCase().includes(q)) : items;
     if (nSuspect && $('onlySuspect').checked) shown = shown.filter(i => i._suspect);
     shown = shown.slice(0, PREVIEW_LIMIT);
-    const dupe = items.length - new Set(items.map(i => i.kode)).size;
+    const dupe = items.length - new Set(items.map(i => i.kode + '|' + i.berlaku)).size;
+    const def = $('tanggal').value;
+    const perTgl = {};
+    items.forEach(i => { const k = i.berlaku || def; perTgl[k] = (perTgl[k] || 0) + 1; });
+    const tglList = Object.entries(perTgl).sort((a, b) => b[0].localeCompare(a[0]));
+    const today = hariIni();
+    const nFuture = items.filter(i => (i.berlaku || def) > today).length;
     const noName = items.filter(i => !i.nama).length;
     $('summary').innerHTML = `<b class="text-green-700">${fmt(items.length)} barang</b> siap disimpan` +
         (dupe ? ` · <span class="text-amber-600">${fmt(dupe)} kode muncul lebih dari sekali</span>` : '') +
         (noName ? ` · <span class="text-amber-600">${fmt(noName)} tanpa nama</span>` : '') +
-        (nSuspect ? ` · <span class="bg-yellow-100 px-1 rounded">${fmt(nSuspect)} baris hasil OCR perlu dicek</span> (ditandai kuning; bandingkan dengan dokumen asli)` : '');
+        (nSuspect ? ` · <span class="bg-yellow-100 px-1 rounded">${fmt(nSuspect)} baris hasil OCR perlu dicek</span> (ditandai kuning; bandingkan dengan dokumen asli)` : '') +
+        (tglList.length > 1 || items.some(i => i.berlaku) ? `
+        <div class="mt-2 flex flex-wrap gap-1.5 items-center text-xs"><span class="text-slate-500 dark:text-slate-400">Tanggal berlaku:</span>
+            ${tglList.slice(0, 8).map(([d, n]) => `<span class="px-2 py-0.5 rounded-full ${d > today ? 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200' : 'bg-slate-100 dark:bg-slate-800'}">${formatTanggal(d, true)} · ${fmt(n)}</span>`).join('')}
+            ${tglList.length > 8 ? `<span class="text-slate-400">+${tglList.length - 8} tanggal lain</span>` : ''}
+        </div>` + (nFuture ? `<div class="mt-1 text-xs text-purple-700 dark:text-purple-300">${fmt(nFuture)} harga bertanggal di masa depan. Halaman cek harga tetap memakai harga lama sampai tanggal itu, lalu otomatis berganti.</div>` : '') : '');
 
-    let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th class="text-right">Harga</th></tr></thead><tbody>';
+    let html = '<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th><th class="text-right">Harga</th></tr></thead><tbody>';
     shown.forEach((it, n) => {
         html += `<tr data-src="${it._src}" data-row="${it._row}" class="${it._suspect ? 'suspect' : ''}"><td class="text-slate-400">${n + 1}</td>
             <td contenteditable data-f="kode" class="font-semibold">${esc(it.kode)}</td>
             <td contenteditable data-f="nama">${esc(it.nama)}</td>
+            <td contenteditable data-f="berlaku" class="${it.berlaku ? '' : 'text-slate-400'}">${it.berlaku ? formatTanggal(it.berlaku, true) : formatTanggal(def, true)}</td>
             <td contenteditable data-f="harga" class="text-right">${fmt(it.harga)}</td></tr>`;
     });
     $('previewTable').innerHTML = html + '</tbody>';
@@ -590,7 +613,12 @@ function renderAll() {
 
 // ---------- output ----------
 function buildJson() {
-    return '[\n' + allItems().map(({ kode, nama, harga }) => JSON.stringify({ kode, nama, harga })).join(',\n') + '\n]\n';
+    const items = allItems();
+    // tanggal per barang hanya ditulis kalau ada yang berbeda dari tanggal daftar
+    const def = $('tanggal').value;
+    const perBaris = items.some(i => i.berlaku && i.berlaku !== def);
+    return '[\n' + items.map(({ kode, nama, harga, berlaku }) =>
+        JSON.stringify(perBaris ? { kode, nama, harga, berlaku: berlaku || def } : { kode, nama, harga })).join(',\n') + '\n]\n';
 }
 function validateBeforeSave() {
     if (!slugMerek()) { alert('Isi nama merek / supplier dulu.'); $('merek').focus(); return false; }
@@ -661,6 +689,16 @@ async function saveToGithub() {
     } finally { btn.disabled = false; }
 }
 
+/** Kalau baris punya tanggal sendiri dan tanggal daftar belum diubah manual, pakai tanggal terbaru di file. */
+function isiTanggalOtomatis() {
+    if (state.tanggalManual) return;
+    const tgl = state.tables.filter(t => t.include).flatMap(t => t.items.map(i => i.berlaku)).filter(Boolean).sort();
+    if (!tgl.length) return;
+    // tanggal terbaru yang sudah berlaku; kalau semuanya masa depan, yang paling awal
+    const today = hariIni(), lalu = tgl.filter(t => t <= today);
+    $('tanggal').value = lalu.length ? lalu[lalu.length - 1] : tgl[0];
+}
+
 // ---------- event ----------
 $('fileInput').addEventListener('change', async e => {
     const files = [...e.target.files];
@@ -682,6 +720,7 @@ $('fileInput').addEventListener('change', async e => {
         if (!state.tables.length) throw new Error('Tidak ada data yang terbaca dari file.');
         // tab aktif = sumber dengan barang terbanyak
         state.active = state.tables.reduce((b, t, i) => t.items.length > state.tables[b].items.length ? i : b, 0);
+        isiTanggalOtomatis();
         hideProgress(); renderAll();
     } catch (err) {
         console.error(err);
@@ -689,8 +728,8 @@ $('fileInput').addEventListener('change', async e => {
     }
 });
 
-for (const [id, k] of [['mapKode', 'kode'], ['mapNama', 'nama'], ['mapHarga', 'harga']]) {
-    $(id).addEventListener('change', () => { const t = state.tables[state.active]; t.map[k] = +$(id).value; buildItems(t); renderAll(); });
+for (const [id, k] of MAP_SEL) {
+    $(id).addEventListener('change', () => { const t = state.tables[state.active]; t.map[k] = +$(id).value; buildItems(t); isiTanggalOtomatis(); renderAll(); });
 }
 $('includeTable').addEventListener('change', () => { state.tables[state.active].include = $('includeTable').checked; renderAll(); });
 $('filterPreview').addEventListener('input', renderPreview);
@@ -706,7 +745,8 @@ $('btnDownload').addEventListener('click', () => {
 $('btnGithub').addEventListener('click', saveToGithub);
 
 // ---------- awal ----------
-$('tanggal').value = new Date().toISOString().slice(0, 10);
+$('tanggal').value = hariIni();
+$('tanggal').addEventListener('change', () => { state.tanggalManual = true; renderPreview(); });
 try { const tk = localStorage.getItem('ghToken'); if (tk) { $('ghToken').value = tk; $('rememberToken').checked = true; } } catch (e) {}
 fetch(CFG.dataDir + 'files.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).then(list => {
     state.fileList = Array.isArray(list) ? list : [];

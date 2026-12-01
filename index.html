@@ -103,9 +103,9 @@
     <!-- toast -->
     <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-4 py-2 rounded-full bg-slate-900 text-white text-sm shadow-lg opacity-0 pointer-events-none transition-opacity dark:bg-white dark:text-slate-900">Tersalin</div>
 
+<script src="js/tanggal.js"></script>
 <script>
 const MAX_PER_KEYWORD = 120;
-const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
 const $ = id => document.getElementById(id);
 
 let lastHasilPencarian = [];
@@ -123,17 +123,13 @@ function rupiah(n) { return new Intl.NumberFormat('id-ID').format(n); }
 function parseMetaDariNamaFile(fileName) {
     const cleanName = fileName.replace('.json', '');
     const parts = cleanName.split('_');
-    let tanggalBerlaku = '-';
+    let iso = '';
     let namaMerek = cleanName.toUpperCase();
     if (parts.length >= 2) {
-        const dateStr = parts[0];
         namaMerek = parts.slice(1).join(' ').replace(/-/g, ' ').toUpperCase();
-        if (dateStr.length === 6) {
-            const idx = parseInt(dateStr.substring(2, 4), 10) - 1;
-            if (idx >= 0 && idx < 12) tanggalBerlaku = `${dateStr.substring(4, 6)} ${NAMA_BULAN[idx]} 20${dateStr.substring(0, 2)}`;
-        }
+        if (/^\d{6}$/.test(parts[0])) iso = isoTanggal(parts[0].slice(0, 2), parts[0].slice(2, 4), parts[0].slice(4, 6));
     }
-    return { merek: namaMerek, berlaku: tanggalBerlaku };
+    return { merek: namaMerek, iso, berlaku: formatTanggal(iso) };
 }
 
 async function muatFile(fileName) {
@@ -147,7 +143,9 @@ async function muatFile(fileName) {
         const nama = item.nama || item.Nama || item.NAMA || item.deskripsi || item.Deskripsi || item.description || '-';
         let hargaMentah = item.harga || item.Harga || item.HARGA || 0;
         if (typeof hargaMentah === 'string') hargaMentah = hargaMentah.replace(/[^0-9]/g, '');
-        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, berlaku: meta.berlaku, _k: normalizeText(kode), _n: normalizeText(nama) };
+        // tanggal berlaku per baris (kalau ada) mengalahkan tanggal di nama file
+        const tgl = parseTanggal(item.berlaku ?? item.Berlaku ?? item.tanggal ?? item.tgl) || meta.iso;
+        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _k: normalizeText(kode), _n: normalizeText(nama) };
     });
     katalogMeta.push({ ...meta, jumlah: items.length });
     return items;
@@ -161,13 +159,48 @@ function getDataBarang() {
             if (!res.ok) throw new Error('Gagal memuat daftar files.json');
             const fileNames = await res.json();
             const parts = await Promise.all(fileNames.map(f => muatFile(f).catch(err => { console.error('Error membaca file:', f, err); return []; })));
-            return parts.flat();
+            return pilihHargaAktif(parts.flat());
         } catch (err) {
             console.error('Katalog Utama Error:', err);
             return [];
         }
     })();
     return dataPromise;
+}
+
+/**
+ * Satu kode bisa punya beberapa baris dengan tanggal berlaku berbeda (harga lama, harga baru,
+ * atau harga yang baru berlaku bulan depan). Untuk tiap merek+kode, pilih baris dengan tanggal
+ * terbaru yang sudah berlaku hari ini; harga dengan tanggal di masa depan dicatat sebagai "_next".
+ * Baris dengan tanggal yang sama (mis. varian dengan kode sama) tetap ditampilkan semua.
+ */
+function pilihHargaAktif(items) {
+    const today = hariIni();
+    const grup = new Map();
+    for (const it of items) {
+        const key = it.merek + '|' + it._k;
+        const g = grup.get(key);
+        if (g) g.push(it); else grup.set(key, [it]);
+    }
+    const hasil = [];
+    for (const rows of grup.values()) {
+        if (rows.length === 1) { hasil.push(rows[0]); continue; }
+        const tanggal = [...new Set(rows.map(r => r._tgl))].sort();
+        if (tanggal.length === 1) { hasil.push(...rows); continue; }
+        const lalu = tanggal.filter(t => !t || t <= today);
+        const nanti = tanggal.filter(t => t && t > today);
+        const tAktif = lalu.length ? lalu[lalu.length - 1] : nanti[0];
+        const aktif = rows.filter(r => r._tgl === tAktif);
+        const tNext = nanti.find(t => t > tAktif);
+        const next = tNext ? rows.filter(r => r._tgl === tNext) : [];
+        for (const a of aktif) {
+            if (!lalu.length) a._belum = true;                         // semua tanggal masih di masa depan
+            const n = next.length === 1 ? next[0] : next.find(x => x._n === a._n);
+            if (n) a._next = { harga: n.harga, berlaku: n.berlaku };
+            hasil.push(a);
+        }
+    }
+    return hasil;
 }
 
 function renderKatalogInfo(data) {
@@ -241,8 +274,13 @@ function cardHTML(b, i) {
                 <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">HET</span>
                 <span class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
             </button>
-            <span class="text-[11px] text-slate-400 text-right leading-tight">Berlaku<br>${esc(b.berlaku)}</span>
+            <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>
         </div>
+        ${b._next ? `
+        <div class="mt-3 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${b._next.harga > b.harga ? 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'}">
+            <span>Mulai ${esc(b._next.berlaku)}</span>
+            <b class="text-sm">${b._next.harga > b.harga ? '▲' : b._next.harga < b.harga ? '▼' : ''} Rp ${rupiah(b._next.harga)}</b>
+        </div>` : ''}
     </article>`;
 }
 
@@ -333,12 +371,14 @@ function cetakHasil() {
     if (!data.length) { toast('Belum ada hasil untuk dicetak'); return; }
 
     const dataDisortir = [...data].sort((a, b) => a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
-    // Kelompokkan per "Merek + Tanggal Berlaku" supaya merek sama beda tanggal tidak tercampur
+    // Kelompokkan per merek. Kalau tanggal berlaku di satu merek beragam, tampilkan kolom "Berlaku".
     const kelompok = {};
-    dataDisortir.forEach(b => {
-        const key = b.merek + ' | ' + b.berlaku;
-        (kelompok[key] ||= { merek: b.merek, berlaku: b.berlaku, list: [] }).list.push(b);
-    });
+    dataDisortir.forEach(b => (kelompok[b.merek] ||= { merek: b.merek, list: [] }).list.push(b));
+    for (const g of Object.values(kelompok)) {
+        const tgl = new Set(g.list.map(b => b.berlaku));
+        g.kolomTgl = tgl.size > 1;
+        g.berlaku = g.kolomTgl ? 'lihat kolom Berlaku' : g.list[0].berlaku;
+    }
 
     let body = '';
     for (const key in kelompok) {
@@ -348,8 +388,8 @@ function cetakHasil() {
             <h2>Daftar Harga ${esc(g.merek)}</h2>
             <div class="sub">Berlaku: ${esc(g.berlaku)}</div>
             <table>
-                <thead><tr><th style="width:6%">No</th><th style="width:26%">Kode Barang</th><th>Nama Barang</th><th style="width:18%;text-align:right">Harga</th></tr></thead>
-                <tbody>${g.list.map((b, i) => `<tr><td style="text-align:center">${i + 1}</td><td><b>${esc(b.kode)}</b></td><td>${esc(b.nama)}</td><td style="text-align:right"><b>${rupiah(b.harga)}</b></td></tr>`).join('')}</tbody>
+                <thead><tr><th style="width:6%">No</th><th style="width:24%">Kode Barang</th><th>Nama Barang</th>${g.kolomTgl ? '<th style="width:14%">Berlaku</th>' : ''}<th style="width:16%;text-align:right">Harga</th></tr></thead>
+                <tbody>${g.list.map((b, i) => `<tr><td style="text-align:center">${i + 1}</td><td><b>${esc(b.kode)}</b></td><td>${esc(b.nama)}</td>${g.kolomTgl ? `<td>${esc(formatTanggal(b._tgl, true))}</td>` : ''}<td style="text-align:right"><b>${rupiah(b.harga)}</b></td></tr>`).join('')}</tbody>
             </table>
         </section>`;
     }
@@ -410,20 +450,31 @@ function susunHalamanDotMatrix(data, opsi) {
     const W = opsi.kolom;
     const lpi = W === 136 ? 8 : 6;
     const L = Math.floor((KERTAS[opsi.kertas].tinggiIn - 2 * MARGIN_V_IN) * lpi) - 1;
-    const wNo = 4, wKode = 20, wHarga = W === 136 ? 15 : 13;
-    const wNama = W - wNo - wKode - wHarga - 3;
     const pad = (s, n) => s.length >= n ? s.slice(0, n) : s + ' '.repeat(n - s.length);
     const padL = (s, n) => s.length >= n ? s.slice(-n) : ' '.repeat(n - s.length) + s;
     const garis = ch => ch.repeat(W);
-    const kepalaKolom = pad('No', wNo) + ' ' + pad('Kode Barang', wKode) + ' ' + pad('Nama Barang', wNama) + ' ' + padL('Harga', wHarga);
+    const tglPendek = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(2, 4)}` : '-';
+    // lebar kolom; kolom Berlaku (dd/mm/yy) hanya muncul kalau tanggal dalam satu merek beragam
+    const lebar = kolomTgl => {
+        const wNo = 4, wKode = W === 136 ? 20 : 18, wHarga = W === 136 ? 15 : 12, wTgl = kolomTgl ? 8 : 0;
+        const wNama = W - wNo - wKode - wHarga - wTgl - (kolomTgl ? 4 : 3);
+        return { wNo, wKode, wHarga, wTgl, wNama };
+    };
+    const kepalaKolom = kolomTgl => {
+        const { wNo, wKode, wHarga, wTgl, wNama } = lebar(kolomTgl);
+        return pad('No', wNo) + ' ' + pad('Kode Barang', wKode) + ' ' + pad('Nama Barang', wNama) + ' ' + (kolomTgl ? pad('Berlaku', wTgl) + ' ' : '') + padL('Harga', wHarga);
+    };
 
     const urut = [...data].sort((a, b) => a.merek.localeCompare(b.merek) || a.kode.localeCompare(b.kode));
     const grup = [];
     for (const b of urut) {
-        const key = b.merek + '|' + b.berlaku;
         let g = grup[grup.length - 1];
-        if (!g || g.key !== key) grup.push(g = { key, merek: b.merek, berlaku: b.berlaku, list: [] });
+        if (!g || g.merek !== b.merek) grup.push(g = { merek: b.merek, list: [] });
         g.list.push(b);
+    }
+    for (const g of grup) {
+        g.kolomTgl = new Set(g.list.map(b => b._tgl)).size > 1;
+        g.berlaku = g.kolomTgl ? 'per barang' : g.list[0].berlaku;
     }
 
     const pages = [];
@@ -435,7 +486,7 @@ function susunHalamanDotMatrix(data, opsi) {
         const tgl = ascii(`Berlaku: ${g.berlaku}`);
         cur.push(judul + ' '.repeat(Math.max(1, W - judul.length - tgl.length)) + tgl);
         cur.push(garis('='));
-        cur.push(kepalaKolom);
+        cur.push(kepalaKolom(g.kolomTgl));
         cur.push(garis('-'));
     };
 
@@ -443,6 +494,7 @@ function susunHalamanDotMatrix(data, opsi) {
         if (!cur || sisa() < 7) halamanBaru();
         else cur.push('');
         kepalaGrup(g, false);
+        const { wNo, wKode, wHarga, wTgl, wNama } = lebar(g.kolomTgl);
         g.list.forEach((b, i) => {
             const kode = bungkus(b.kode, wKode), nama = bungkus(b.nama, wNama);
             const n = Math.max(kode.length, nama.length);
@@ -451,6 +503,7 @@ function susunHalamanDotMatrix(data, opsi) {
                 cur.push(
                     (j === 0 ? padL(String(i + 1), wNo - 1) + ' ' : ' '.repeat(wNo)) + ' ' +
                     pad(kode[j] || '', wKode) + ' ' + pad(nama[j] || '', wNama) + ' ' +
+                    (g.kolomTgl ? pad(j === 0 ? tglPendek(b._tgl) : '', wTgl) + ' ' : '') +
                     (j === 0 ? padL(rupiah(b.harga), wHarga) : ' '.repeat(wHarga))
                 );
             }

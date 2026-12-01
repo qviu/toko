@@ -13,6 +13,15 @@
    - **Langsung ke GitHub**: file `data/YYMMDD_merek.json` dibuat dan `data/files.json` diperbarui otomatis. Situs akan ter-update dalam 1–2 menit.
    - **Unduh**: unduh 2 file lalu upload manual ke folder `data/` di GitHub.
 
+### Tanggal berlaku per barang
+
+Kalau supplier mencantumkan tanggal berlaku di setiap baris (mis. barang "Keep Price" masih bertanggal lama, barang "Revise Price" bertanggal baru), kolom itu dideteksi otomatis sebagai **Kolom TANGGAL BERLAKU**. Format yang dikenali antara lain `01.04.2026`, `01/04/26`, `2026-04-01`, `1 Apr 2026`, dan tanggal asli Excel.
+
+- Tiap barang menyimpan tanggalnya sendiri, dan halaman cek harga menampilkan tanggal itu.
+- **Tanggal daftar** (untuk nama file) otomatis diisi tanggal terbaru yang sudah berlaku. Baris tanpa tanggal memakai tanggal ini.
+- Kalau satu kode punya beberapa harga dengan tanggal berbeda, halaman cek harga memakai harga yang berlaku **hari ini**. Harga bertanggal masa depan tampil sebagai "Mulai <tanggal>: Rp …" dan otomatis aktif pada tanggalnya, tanpa perlu impor ulang.
+- Saat dicetak, kalau tanggal dalam satu merek berbeda-beda, ditambahkan kolom "Berlaku".
+
 Opsi "Ganti daftar lama merek yang sama" mengeluarkan file lama merek itu dari `files.json`. File lamanya tetap tersimpan di repo sebagai arsip.
 
 ## Membuat token GitHub (sekali saja)
@@ -26,7 +35,7 @@ Opsi "Ganti daftar lama merek yang sama" mengeluarkan file lama merek itu dari `
 
 - Semua proses berjalan di browser; file supplier tidak dikirim ke server mana pun (kecuali hasil JSON saat disimpan ke GitHub).
 - OCR foto paling akurat untuk foto lurus, terang, dan tajam. Kalau supplier punya versi Excel/PDF asli, pakai itu.
-- Format JSON: `[{"kode": "...", "nama": "...", "harga": 123000}]`, dengan nama file `YYMMDD_merek.json`.
+- Format JSON: `[{"kode": "...", "nama": "...", "harga": 123000, "berlaku": "2026-04-01"}]` (`berlaku` opsional; kalau tidak ada, tanggal diambil dari nama file `YYMMDD_merek.json`).
 
 ## Cetak ke printer dot matrix
 
