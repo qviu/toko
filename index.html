@@ -173,7 +173,8 @@ async function muatFile(fileName, opsi = {}) {
         if (typeof hargaMentah === 'string') hargaMentah = hargaMentah.replace(/[^0-9]/g, '');
         // tanggal berlaku per baris (kalau ada) mengalahkan tanggal di nama file
         const tgl = parseTanggal(item.berlaku ?? item.Berlaku ?? item.tanggal ?? item.tgl) || meta.iso;
-        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _src: fileName, _k: normalizeText(kode), _n: normalizeText(nama) };
+        return { kode, nama, harga: Number(hargaMentah) || 0, merek: meta.merek, _tgl: tgl, berlaku: formatTanggal(tgl), _src: fileName, _k: normalizeText(kode), _n: normalizeText(nama),
+            status: item.status || '', pengganti: item.pengganti || '', catatan: item.catatan || '' };
     });
     if (!opsi.arsip) katalogMeta.push({ ...meta, jumlah: items.length });
     return items;
@@ -308,6 +309,34 @@ async function cariHargaBarang(rawKeywords) {
     tampilkanHasilPencarian();
 }
 
+// Status barang yang tidak ada lagi di daftar terbaru supplier (harga yang tampil = harga terakhir).
+const STATUS = {
+    'tidak-ada-stok-baru': { label: 'Tidak ada stok baru di Indonesia', info: 'Masih diproduksi, tapi tidak ada barang baru masuk ke Indonesia. Harga terakhir yang tercatat.', cetak: 'tidak ada stok baru',
+        cls: 'bg-amber-50 text-amber-900 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/20' },
+    discontinue: { label: 'Discontinue', info: 'Sudah tidak diproduksi di negara mana pun. Harga terakhir yang tercatat.', cetak: 'DISCONTINUE',
+        cls: 'bg-rose-50 text-rose-900 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/20' },
+    diganti: { label: 'Diganti', info: 'Sudah tidak diproduksi; gunakan kode pengganti.', cetak: 'diganti',
+        cls: 'bg-blue-50 text-blue-900 ring-blue-200 dark:bg-blue-500/10 dark:text-blue-200 dark:ring-blue-500/20' },
+    dihapus: { label: 'Dihapus dari daftar', info: 'Dihapus dari daftar supplier. Harga terakhir yang tercatat.', cetak: 'dihapus',
+        cls: 'bg-slate-100 text-slate-800 ring-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700' },
+};
+function catatanCetak(b) {
+    const st = STATUS[b.status]; if (!st) return '';
+    return ` (${st.cetak}${b.pengganti ? ' ' + b.pengganti : ''})`;
+}
+function statusHTML(b) {
+    const st = STATUS[b.status]; if (!st) return '';
+    // keterangan asli supplier hanya ditampilkan kalau lebih dari sekadar "Deletion"
+    const extra = (b.catatan || '').replace(/^deletion[,\s]*/i, '').trim();
+    let catatan = b.status === 'dihapus' && extra ? `${extra}. ${st.info}` : st.info;
+    if (!b.harga) catatan = catatan.replace(' Harga terakhir yang tercatat.', '');
+    return `
+        <div class="mt-3 rounded-lg ring-1 px-3 py-2 text-xs ${st.cls}">
+            <div class="font-bold">${esc(st.label)}${b.pengganti ? ` dengan <button type="button" class="cari-kode font-mono underline decoration-dotted underline-offset-2 hover:no-underline" data-kode="${esc(b.pengganti)}" title="Cari kode pengganti">${esc(b.pengganti)}</button>` : ''}</div>
+            <div class="opacity-80 mt-0.5">${esc(catatan)}</div>
+        </div>`;
+}
+
 function cardHTML(b, i) {
     return `
     <article class="rise group relative flex flex-col rounded-2xl bg-white dark:bg-slate-900 ring-1 ring-slate-200 dark:ring-slate-800 hover:ring-blue-300 dark:hover:ring-blue-700 hover:shadow-lg hover:shadow-slate-900/5 transition p-5" style="animation-delay:${Math.min(i, 12) * 20}ms">
@@ -316,12 +345,15 @@ function cardHTML(b, i) {
             <span class="shrink-0 text-[10px] font-bold tracking-wider uppercase px-2 py-1 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${esc(b.merek)}</span>
         </div>
         <h3 class="mt-1.5 text-[15px] font-semibold leading-snug text-slate-800 dark:text-slate-100">${esc(b.nama)}</h3>
+        ${statusHTML(b)}
         <div class="mt-auto pt-5 flex items-end justify-between gap-3">
+            ${b.harga ? `
             <button type="button" data-copy="${b.harga}" title="Salin harga" class="copy text-left">
-                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">HET</span>
-                <span class="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
+                <span class="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">${b.status ? 'HET terakhir' : 'HET'}</span>
+                <span class="text-2xl font-extrabold tracking-tight ${b.status ? 'text-slate-500 dark:text-slate-400' : 'text-slate-900 dark:text-white'}"><span class="text-sm font-semibold text-slate-400 mr-1">Rp</span>${rupiah(b.harga)}</span>
             </button>
-            <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>
+            <span class="text-[11px] text-right leading-tight ${b._belum ? 'text-amber-600 dark:text-amber-400 font-semibold' : 'text-slate-400'}">${b._belum ? 'Mulai berlaku' : 'Berlaku'}<br>${esc(b.berlaku)}</span>`
+            : `<span class="text-sm font-semibold text-slate-400">Harga tidak tersedia</span>`}
         </div>
         ${b._next ? `
         <div class="mt-3 flex items-center justify-between gap-2 rounded-lg px-3 py-2 text-xs ${b._next.harga > b.harga ? 'bg-rose-50 text-rose-800 dark:bg-rose-500/10 dark:text-rose-300' : 'bg-emerald-50 text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300'}">
@@ -394,6 +426,8 @@ function toast(msg) {
 $('results').addEventListener('click', e => {
     const rw = e.target.closest('.riwayat-btn');
     if (rw) { bukaRiwayat(rw.dataset); return; }
+    const cari = e.target.closest('.cari-kode');
+    if (cari) { $('keyword').value = cari.dataset.kode; $('searchForm').requestSubmit(); window.scrollTo({ top: $('searchForm').offsetTop - 16, behavior: 'smooth' }); return; }
     const copy = e.target.closest('.copy');
     if (copy) {
         navigator.clipboard?.writeText(copy.dataset.copy).then(() => toast('Tersalin: ' + copy.dataset.copy), () => {});
@@ -443,7 +477,7 @@ function cetakHasil() {
             <div class="sub">Berlaku: ${esc(g.berlaku)}</div>
             <table>
                 <thead><tr><th style="width:6%">No</th><th style="width:24%">Kode Barang</th><th>Nama Barang</th>${g.kolomTgl ? '<th style="width:14%">Berlaku</th>' : ''}<th style="width:16%;text-align:right">Harga</th></tr></thead>
-                <tbody>${g.list.map((b, i) => `<tr><td style="text-align:center">${i + 1}</td><td><b>${esc(b.kode)}</b></td><td>${esc(b.nama)}</td>${g.kolomTgl ? `<td>${esc(formatTanggal(b._tgl, true))}</td>` : ''}<td style="text-align:right"><b>${rupiah(b.harga)}</b></td></tr>`).join('')}</tbody>
+                <tbody>${g.list.map((b, i) => `<tr><td style="text-align:center">${i + 1}</td><td><b>${esc(b.kode)}</b></td><td>${esc(b.nama)}${b.status ? `<i>${esc(catatanCetak(b))}</i>` : ''}</td>${g.kolomTgl ? `<td>${b.harga ? esc(formatTanggal(b._tgl, true)) : '-'}</td>` : ''}<td style="text-align:right"><b>${b.harga ? rupiah(b.harga) : '-'}</b></td></tr>`).join('')}</tbody>
             </table>
         </section>`;
     }
@@ -732,15 +766,15 @@ function susunHalamanDotMatrix(data, opsi) {
         kepalaGrup(g, false);
         const { wNo, wKode, wHarga, wTgl, wNama } = lebar(g.kolomTgl);
         g.list.forEach((b, i) => {
-            const kode = bungkus(b.kode, wKode), nama = bungkus(b.nama, wNama);
+            const kode = bungkus(b.kode, wKode), nama = bungkus(b.nama + catatanCetak(b), wNama);
             const n = Math.max(kode.length, nama.length);
             if (sisa() < n + 1) { cur.push(garis('-')); halamanBaru(); kepalaGrup(g, true); }
             for (let j = 0; j < n; j++) {
                 cur.push(
                     (j === 0 ? padL(String(i + 1), wNo - 1) + ' ' : ' '.repeat(wNo)) + ' ' +
                     pad(kode[j] || '', wKode) + ' ' + pad(nama[j] || '', wNama) + ' ' +
-                    (g.kolomTgl ? pad(j === 0 ? tglPendek(b._tgl) : '', wTgl) + ' ' : '') +
-                    (j === 0 ? padL(rupiah(b.harga), wHarga) : ' '.repeat(wHarga))
+                    (g.kolomTgl ? pad(j === 0 ? (b.harga ? tglPendek(b._tgl) : '-') : '', wTgl) + ' ' : '') +
+                    (j === 0 ? padL(b.harga ? rupiah(b.harga) : "-", wHarga) : ' '.repeat(wHarga))
                 );
             }
         });

@@ -25,6 +25,23 @@ Di langkah 4 ada tiga pilihan. Halaman impor memilih otomatis berdasarkan perban
 
 Pratinjau menampilkan perbandingan dengan daftar aktif (naik / turun / tetap / kode baru) dan kolom **Harga lama**. Kalau "Daftar lengkap" dipilih untuk file yang ternyata tidak lengkap, halaman impor memperingatkan berapa kode yang akan hilang dari pencarian.
 
+### Kode yang tidak ada lagi di daftar baru (harga terakhir + keterangan)
+
+Saat menyimpan **Daftar lengkap**, kode yang ada di daftar aktif tapi tidak ada di file baru **tidak dihapus**. Kode itu tetap tampil di pencarian dengan **HET terakhir** dan keterangan:
+
+| Keterangan | Kapan | Arti |
+|---|---|---|
+| **Tidak ada stok baru di Indonesia** | Kode hilang dari daftar tanpa keterangan supplier | Masih diproduksi, tapi tidak ada barang baru masuk ke Indonesia |
+| **Discontinue** | Tercantum "discontinue" di sheet keterangan supplier | Sudah tidak diproduksi di negara mana pun |
+| **Diganti dengan …** | Keterangan "Subtitute to / Change to / Please use …" | Kode pengganti bisa diklik untuk langsung dicari |
+| **Dihapus dari daftar** | Keterangan "Deletion" lain (mis. Exclusive T Brand) | Keterangan asli supplier ikut ditampilkan |
+
+- Sheet keterangan (mis. "Part Deletion-Substitusi") dikenali otomatis: tabel berisi kode dan kolom keterangan deletion/discontinue/substitusi.
+- Kode di sheet keterangan yang sudah tidak ada di daftar aktif juga ikut disimpan; harga terakhirnya diambil dari riwayat (kalau tidak ada: "Harga tidak tersedia").
+- Di cetakan, keterangan ditulis di belakang nama barang, misalnya `(DISCONTINUE)` atau `(diganti D69051-BZ222-001)`.
+- Fitur ini bisa dimatikan lewat centang "Kode yang tidak ada lagi di file ini tetap ditampilkan…" di langkah 4.
+- Di JSON, barang ini punya field tambahan `status` (`tidak-ada-stok-baru` / `discontinue` / `diganti` / `dihapus`), dan bisa juga `pengganti` serta `catatan`.
+
 ### Tanggal berlaku per barang
 
 Kalau supplier mencantumkan tanggal berlaku di setiap baris (mis. barang "Keep Price" masih bertanggal lama, barang "Revise Price" bertanggal baru), kolom itu dideteksi otomatis sebagai **Kolom TANGGAL BERLAKU**. Format yang dikenali antara lain `01.04.2026`, `01/04/26`, `2026-04-01`, `1 Apr 2026`, dan tanggal asli Excel.

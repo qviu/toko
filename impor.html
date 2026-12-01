@@ -107,6 +107,7 @@
         <div class="flex flex-wrap items-center gap-4 mb-2">
             <input id="filterPreview" placeholder="Cari di pratinjau…" class="w-full sm:w-72 p-2 text-sm bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg">
             <label id="suspectWrap" class="hidden items-center gap-2 text-sm"><input id="onlySuspect" type="checkbox" class="w-4 h-4"> Tampilkan yang perlu dicek saja</label>
+            <label class="flex items-center gap-2 text-sm"><input id="onlyStatus" type="checkbox" class="w-4 h-4"> Hanya yang berketerangan</label>
         </div>
         <div class="overflow-auto max-h-[28rem] border border-slate-200 dark:border-slate-800 rounded-xl"><table id="previewTable" class="tbl text-sm w-full"></table></div>
         <details class="mt-4">
@@ -135,6 +136,9 @@
             </label>
         </div>
         <div id="modeNote" class="text-xs text-blue-700 dark:text-blue-300 mb-4"></div>
+        <label id="bawaHilangWrap" class="flex items-start gap-2 text-sm mb-2"><input id="bawaHilang" type="checkbox" checked class="w-4 h-4 mt-0.5">
+            <span>Kode yang tidak ada lagi di file ini tetap ditampilkan dengan <b>harga terakhir</b> dan keterangan
+            <span class="block text-xs text-slate-500 dark:text-slate-400">Tanpa keterangan supplier → "tidak ada stok baru di Indonesia"; ada di sheet deletion → "discontinue" / "diganti dengan …".</span></span></label>
         <label id="replaceOldWrap" class="flex items-center gap-2 text-sm mb-4"><input id="replaceOld" type="checkbox" checked class="w-4 h-4">
             Ganti daftar lama merek yang sama (daftar lama dipindah ke riwayat harga)</label>
         <div id="filesPreview" class="text-xs text-slate-600 dark:text-slate-400 mb-4"></div>
@@ -510,13 +514,103 @@ function buildItems(t) {
     t.items = items; t.skipped = skipped;
 }
 
-function allItems() { return state.tables.filter(t => t.include).flatMap(t => t.items); }
+/** Barang yang benar-benar ada di file supplier. */
+function itemsFile() { return state.tables.filter(t => t.include).flatMap(t => t.items); }
+
+/**
+ * Semua barang yang akan disimpan: isi file + (pada daftar lengkap) kode yang tidak ada lagi di file,
+ * tetap dengan harga terakhir dan keterangannya. Status dari sheet keterangan ikut ditempelkan.
+ */
+function allItems() {
+    const base = itemsFile(), ket = keteranganMap();
+    if (ket.size) for (const it of base) {
+        const kt = ket.get(normKode(it.kode));
+        if (kt) Object.assign(it, { status: kt.status, pengganti: kt.pengganti, catatan: kt.catatan });
+    }
+    return base.concat(barisLanjutan(base));
+}
+
+// ---------- keterangan supplier: deletion / discontinue / substitusi ----------
+const RX_KET = /(deletion|discontinu|subtitut|substitut|change to|please use|diganti|pengganti|dihapus|tidak diproduksi|obsolete)/i;
+const RX_KET_HDR = /(remark|keterangan|\bket\b|status|note|catatan)/i;
+const normKode = k => String(k || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+
+function cariKolomKet(t) {
+    const hdr = t.map.headerRow >= 0 ? t.rows[t.map.headerRow] : [];
+    const data = t.rows.slice(t.map.headerRow + 1, t.map.headerRow + 600);
+    const ncol = Math.max(0, ...data.map(r => r.length));
+    let best = -1, bestScore = 0;
+    for (let c = 0; c < ncol; c++) {
+        if (c === t.map.kode) continue;
+        const hits = data.filter(r => RX_KET.test(String(r[c] ?? ''))).length / Math.max(1, data.length);
+        const score = hits + (RX_KET_HDR.test(String(hdr[c] ?? '')) ? 0.3 : 0);
+        if (hits > 0.2 && score > bestScore) { best = c; bestScore = score; }
+    }
+    return best;
+}
+
+/** "Deletion, Subtitute to D69051-BZ222-001" -> {status: 'diganti', pengganti: 'D69051-BZ222-001'} */
+function parseKet(teks, kode) {
+    const s = clean(teks);
+    const m = s.match(/(?:to|use|dengan|ke|pengganti|substitute|subtitute)\s*:?\s*([A-Z0-9][A-Z0-9\-.\/]{4,})/i);
+    const pengganti = m && /\d/.test(m[1]) && normKode(m[1]) !== normKode(kode) ? m[1].toUpperCase().replace(/[.,]$/, '') : '';
+    const status = pengganti ? 'diganti' : /discontinu|tidak diproduksi|obsolete/i.test(s) ? 'discontinue' : 'dihapus';
+    return { status, pengganti, catatan: s };
+}
+
+/** Tabel tanpa harga tapi berisi kode + keterangan deletion/substitusi. */
+function siapkanKeterangan(t) {
+    if (t.items.length || t.map.kode < 0) return;
+    const col = cariKolomKet(t);
+    if (col < 0) return;
+    t.jenis = 'keterangan'; t.ket = new Map();
+    t.rows.forEach((r, i) => {
+        if (i <= t.map.headerRow) return;
+        const kode = clean(r[t.map.kode]).toUpperCase();
+        if (!kode || !/\d/.test(kode) || !RX_KET.test(String(r[col] ?? ''))) return;
+        t.ket.set(normKode(kode), { kode, nama: t.map.nama >= 0 ? clean(r[t.map.nama]) : '', ...parseKet(r[col], kode) });
+    });
+}
+
+function keteranganMap() {
+    const m = new Map();
+    for (const t of state.tables) if (t.jenis === 'keterangan') for (const [k, v] of t.ket) m.set(k, v);
+    return m;
+}
+
+function bawaHilangAktif() { return !isUpdate() && !isArsip() && $('replaceOld').checked && $('bawaHilang').checked; }
+
+/** Kode yang tidak ada lagi di daftar lengkap baru: tetap disimpan dengan harga terakhir + status. */
+function barisLanjutan(base) {
+    if (!bawaHilangAktif()) return [];
+    const b = state.banding, ket = keteranganMap();
+    const ada = new Set(base.map(i => normKode(i.kode)));
+    const out = [];
+    if (b) for (const [k, a] of b.map) {
+        if (ada.has(k)) continue;
+        const kt = ket.get(k);
+        const st = kt ? { status: kt.status, pengganti: kt.pengganti, catatan: kt.catatan }
+            : a.status ? { status: a.status, pengganti: a.pengganti, catatan: a.catatan } : { status: 'tidak-ada-stok-baru' };
+        out.push({ kode: a.kode, nama: a.nama, harga: a.harga, berlaku: a.tgl, ...st, _carry: 'aktif' });
+        ada.add(k);
+    }
+    for (const [k, kt] of ket) {
+        if (ada.has(k)) continue;
+        const r = b?.riwayat?.get(k);
+        out.push({ kode: kt.kode, nama: kt.nama || r?.nama || '', harga: r?.harga || 0, berlaku: r?.tgl || '',
+            status: kt.status, pengganti: kt.pengganti, catatan: kt.catatan, _carry: r ? 'riwayat' : 'tanpa-harga' });
+        ada.add(k);
+    }
+    return out;
+}
+
+const LABEL_STATUS = { 'tidak-ada-stok-baru': 'Tidak ada stok baru di Indonesia', discontinue: 'Discontinue', diganti: 'Diganti', dihapus: 'Dihapus' };
 
 // ---------- tampilan ----------
 function renderTabs() {
     $('tabs').innerHTML = state.tables.map((t, i) => `
         <button data-i="${i}" class="tab px-3 py-1.5 rounded-lg text-xs font-medium border ${i === state.active ? 'bg-blue-600 text-white border-blue-600' : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'} ${t.include ? '' : 'opacity-50'}">
-            ${esc(t.name)}${t.ocr ? ' (OCR)' : ''} · ${fmt(t.items.length)} barang
+            ${esc(t.name)}${t.ocr ? ' (OCR)' : ''} · ${t.jenis === 'keterangan' ? fmt(t.ket.size) + ' keterangan' : fmt(t.items.length) + ' barang'}
         </button>`).join('');
     document.querySelectorAll('.tab').forEach(b => b.onclick = () => { state.active = +b.dataset.i; renderAll(); });
 }
@@ -546,7 +640,7 @@ function markSuspects(items) {
     items.forEach(it => { const sh = shape(it.kode); freq[sh] = (freq[sh] || 0) + 1; });
     items.forEach(it => {
         const t = state.tables[it._src];
-        it._suspect = !!t.ocr && !t.edits[it._row] && ((items.length >= 10 && freq[shape(it.kode)] / items.length < 0.05) || it.harga % 50 !== 0 || !it.nama);
+        it._suspect = !!t && !!t.ocr && !t.edits[it._row] && ((items.length >= 10 && freq[shape(it.kode)] / items.length < 0.05) || it.harga % 50 !== 0 || !it.nama);
     });
 }
 
@@ -566,9 +660,13 @@ function renderPreview() {
     const tglList = Object.entries(perTgl).sort((a, b) => b[0].localeCompare(a[0]));
     const today = hariIni();
     const nFuture = items.filter(i => (i.berlaku || def) > today).length;
-    const bd = hitungBanding(items);
+    const bd = hitungBanding(itemsFile());
+    const lanjut = items.filter(i => i._carry);
+    const hitungStatus = list => { const c = {}; list.forEach(i => c[i.status] = (c[i.status] || 0) + 1); return c; };
+    const ringkasStatus = list => Object.entries(hitungStatus(list)).map(([k, n]) => `${fmt(n)} ${LABEL_STATUS[k] || k}`).join(', ');
+    const dariAktif = lanjut.filter(i => i._carry === 'aktif'), dariKet = lanjut.filter(i => i._carry !== 'aktif');
     const chip = (n, label, cls) => `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${fmt(n)} ${label}</span>`;
-    $('summaryBanding').innerHTML = !bd ? '' : `
+    $('summaryBanding').innerHTML = !bd ? '' : !bd.aktif ? (lanjut.length ? `<div class="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 p-3 text-xs">${fmt(lanjut.length)} kode dari sheet keterangan ikut disimpan (${ringkasStatus(lanjut)}).</div>` : '') : `
         <div class="rounded-xl ring-1 ring-slate-200 dark:ring-slate-800 p-3">
             <div class="text-xs text-slate-500 dark:text-slate-400 mb-1.5">Dibanding daftar aktif <b>${esc(clean($('merek').value).toUpperCase())}</b> (${fmt(bd.aktif)} kode):</div>
             <div class="flex flex-wrap gap-1.5">
@@ -577,11 +675,13 @@ function renderPreview() {
                 ${chip(bd.sama, 'tetap', 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300')}
                 ${chip(bd.baru, 'kode baru', 'bg-blue-100 text-blue-800 dark:bg-blue-500/15 dark:text-blue-300')}
             </div>
-            ${!isUpdate() && !isArsip() && $('replaceOld').checked && bd.hilang ? `<div class="mt-2 text-xs text-rose-700 dark:text-rose-300"><b>${fmt(bd.hilang)} kode</b> di daftar aktif tidak ada di file ini dan akan hilang dari pencarian. Kalau supplier hanya mengirim perubahan, pilih <b>Update sebagian</b>.</div>` : ''}
+            ${!isUpdate() && !isArsip() && $('replaceOld').checked && bd.hilang && !bawaHilangAktif() ? `<div class="mt-2 text-xs text-rose-700 dark:text-rose-300"><b>${fmt(bd.hilang)} kode</b> di daftar aktif tidak ada di file ini dan akan hilang dari pencarian. Kalau supplier hanya mengirim perubahan, pilih <b>Update sebagian</b>.</div>` : ''}
+            ${dariAktif.length ? `<div class="mt-2 text-xs text-amber-800 dark:text-amber-300"><b>${fmt(dariAktif.length)} kode</b> di daftar aktif tidak ada di file ini. Tetap ditampilkan dengan harga terakhir: ${ringkasStatus(dariAktif)}.</div>` : ''}
+            ${dariKet.length ? `<div class="mt-1 text-xs text-slate-600 dark:text-slate-400"><b>${fmt(dariKet.length)} kode</b> dari sheet keterangan yang sudah tidak ada di daftar aktif ikut disimpan (${ringkasStatus(dariKet)}); ${fmt(dariKet.filter(i => i.harga).length)} dengan harga terakhir dari riwayat, ${fmt(dariKet.filter(i => !i.harga).length)} tanpa harga.</div>` : ''}
             ${isUpdate() ? `<div class="mt-2 text-xs text-slate-500 dark:text-slate-400">${fmt(bd.hilang)} kode lain tetap memakai harga dari daftar aktif.</div>` : ''}
         </div>`;
     const noName = items.filter(i => !i.nama).length;
-    $('summary').innerHTML = `<b class="text-green-700">${fmt(items.length)} barang</b> siap disimpan` +
+    $('summary').innerHTML = `<b class="text-green-700">${fmt(items.length)} barang</b> siap disimpan` + (lanjut.length ? ` <span class="text-slate-500">(${fmt(items.length - lanjut.length)} dari file + ${fmt(lanjut.length)} dengan keterangan)</span>` : '') +
         (dupe ? ` · <span class="text-amber-600">${fmt(dupe)} kode muncul lebih dari sekali</span>` : '') +
         (noName ? ` · <span class="text-amber-600">${fmt(noName)} tanpa nama</span>` : '') +
         (nSuspect ? ` · <span class="bg-yellow-100 px-1 rounded">${fmt(nSuspect)} baris hasil OCR perlu dicek</span> (ditandai kuning; bandingkan dengan dokumen asli)` : '') +
@@ -591,15 +691,19 @@ function renderPreview() {
             ${tglList.length > 8 ? `<span class="text-slate-400">+${tglList.length - 8} tanggal lain</span>` : ''}
         </div>` + (nFuture ? `<div class="mt-1 text-xs text-purple-700 dark:text-purple-300">${fmt(nFuture)} harga bertanggal di masa depan. Halaman cek harga tetap memakai harga lama sampai tanggal itu, lalu otomatis berganti.</div>` : '') : '');
 
-    let html = `<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th>${bd ? '<th class="text-right">Harga lama</th>' : ''}<th class="text-right">Harga</th></tr></thead><tbody>`;
+    let html = `<thead><tr class="bg-slate-100 dark:bg-slate-800 text-left"><th>No</th><th>Kode</th><th>Nama</th><th>Berlaku</th>${bd ? '<th class="text-right">Harga lama</th>' : ''}<th class="text-right">Harga</th>${items.some(i => i.status) ? '<th>Keterangan</th>' : ''}</tr></thead><tbody>`;
+    const adaStatus = items.some(i => i.status);
+    if (adaStatus && $('onlyStatus')?.checked) shown = items.filter(i => i.status).slice(0, PREVIEW_LIMIT);
     shown.forEach((it, n) => {
-        html += `<tr data-src="${it._src}" data-row="${it._row}" class="${it._suspect ? 'suspect' : ''}"><td class="text-slate-400">${n + 1}</td>
-            <td contenteditable data-f="kode" class="font-semibold">${esc(it.kode)}</td>
-            <td contenteditable data-f="nama">${esc(it.nama)}</td>
-            <td contenteditable data-f="berlaku" class="${it.berlaku ? '' : 'text-slate-400'}">${it.berlaku ? formatTanggal(it.berlaku, true) : formatTanggal(def, true)}</td>
-            ${bd ? `<td class="text-right text-xs">${it._lama == null ? '<span class="text-blue-600 dark:text-blue-400 font-semibold">baru</span>'
+        const ed = it._carry ? '' : 'contenteditable';
+        html += `<tr data-src="${it._src}" data-row="${it._row}" class="${it._suspect ? 'suspect' : ''} ${it._carry ? 'text-slate-500' : ''}"><td class="text-slate-400">${n + 1}</td>
+            <td ${ed} data-f="kode" class="font-semibold">${esc(it.kode)}</td>
+            <td ${ed} data-f="nama">${esc(it.nama)}</td>
+            <td ${ed} data-f="berlaku" class="${it.berlaku ? '' : 'text-slate-400'}">${it.berlaku ? formatTanggal(it.berlaku, true) : formatTanggal(def, true)}</td>
+            ${bd ? `<td class="text-right text-xs">${it._carry ? '' : it._lama == null ? '<span class="text-blue-600 dark:text-blue-400 font-semibold">baru</span>'
                 : `<span class="text-slate-400">${fmt(it._lama)}</span> ${it.harga > it._lama ? '<span class="text-rose-600">▲</span>' : it.harga < it._lama ? '<span class="text-emerald-600">▼</span>' : ''}`}</td>` : ''}
-            <td contenteditable data-f="harga" class="text-right">${fmt(it.harga)}</td></tr>`;
+            <td ${ed} data-f="harga" class="text-right">${it.harga ? fmt(it.harga) : '<span class="text-slate-400">—</span>'}</td>
+            ${adaStatus ? `<td class="text-xs">${it.status ? `<span class="px-1.5 py-0.5 rounded ${it.status === 'discontinue' ? 'bg-rose-100 text-rose-800' : it.status === 'diganti' ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800'}">${esc(LABEL_STATUS[it.status] || it.status)}${it.pengganti ? ' → ' + esc(it.pengganti) : ''}</span>` : ''}</td>` : ''}</tr>`;
     });
     $('previewTable').innerHTML = html + '</tbody>';
     $('previewTable').querySelectorAll('td[contenteditable]').forEach(td => td.onblur = () => {
@@ -648,6 +752,7 @@ function renderSave() {
     $('outName').textContent = name || '(isi merek & tanggal dulu)';
     if (!name) { $('filesPreview').textContent = ''; return; }
     $('replaceOldWrap').classList.toggle('hidden', isArsip() || isUpdate());
+    $('bawaHilangWrap').classList.toggle('hidden', isArsip() || isUpdate() || !$('replaceOld').checked);
     if (isArsip()) {
         // peringatan kalau "arsip" ternyata lebih baru dari daftar aktif merek yang sama
         const aktif = state.fileList.filter(f => merekFromFile(f) === slugMerek()).sort().pop();
@@ -677,8 +782,6 @@ function renderAll() {
 
 // ---------- perbandingan dengan daftar aktif ----------
 const aktifCache = {};
-const normKode = k => String(k || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
-
 /** Harga yang sedang berlaku untuk tiap kode pada daftar aktif merek ini (gabungan daftar lengkap + update). */
 function muatAktif(slug) {
     if (aktifCache[slug]) return aktifCache[slug];
@@ -696,7 +799,9 @@ function muatAktif(slug) {
                 if (tgl > today) continue;
                 const harga = parsePrice(it.harga ?? it.Harga ?? it.HARGA);
                 const lama = map.get(kode);
-                if (!lama || tgl >= lama.tgl) map.set(kode, { harga, tgl });   // file diurutkan: yang lebih baru menang
+                if (!lama || tgl >= lama.tgl)                                   // file diurutkan: yang lebih baru menang
+                    map.set(kode, { harga, tgl, kode: clean(it.kode || it.Kode || it.KODE), nama: clean(it.nama || it.Nama || it.deskripsi || ''),
+                        status: it.status || '', pengganti: it.pengganti || '', catatan: it.catatan || '' });
             }
         }
         return { files, map };
@@ -704,16 +809,43 @@ function muatAktif(slug) {
     return aktifCache[slug];
 }
 
+/** Harga terakhir per kode dari file arsip (riwayat.json) merek ini, untuk kode yang sudah lama hilang. */
+const riwayatCache = {};
+function muatRiwayatMerek(slug) {
+    if (riwayatCache[slug]) return riwayatCache[slug];
+    const slugOf = m => String(m || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const files = state.riwayat.map(e => typeof e === 'string' ? { file: e } : e)
+        .filter(e => e.file && (e.merek ? slugOf(e.merek) === slug : merekFromFile(e.file) === slug)).map(e => e.file);
+    riwayatCache[slug] = (async () => {
+        const map = new Map();
+        for (const f of files) {
+            const res = await fetch(CFG.dataDir + f); if (!res.ok) continue;
+            const data = await res.json();
+            for (const it of Array.isArray(data) ? data : []) {
+                const kode = normKode(it.kode); if (!kode) continue;
+                const tgl = parseTanggal(it.berlaku) || tanggalFile(f);
+                const lama = map.get(kode);
+                if (!lama || tgl >= lama.tgl) map.set(kode, { harga: parsePrice(it.harga), tgl, nama: clean(it.nama || it.deskripsi || '') });
+            }
+        }
+        return map;
+    })();
+    return riwayatCache[slug];
+}
+
 let bandingSeq = 0;
 async function bandingkan() {
     const slug = slugMerek(), seq = ++bandingSeq;
     if (!slug || !state.tables.length || !state.fileList.some(f => merekFromFile(f) === slug)) {
-        state.banding = null; renderPreview(); return;
+        state.banding = keteranganMap().size && slug ? { slug, files: [], map: new Map(), riwayat: await muatRiwayatMerek(slug) } : null;
+        if (seq === bandingSeq) { renderPreview(); renderSave(); }
+        return;
     }
     $('summaryBanding').innerHTML = '<span class="text-slate-400">Membandingkan dengan daftar aktif…</span>';
     const aktif = await muatAktif(slug);
+    const riwayat = keteranganMap().size ? await muatRiwayatMerek(slug) : null;
     if (seq !== bandingSeq) return;
-    state.banding = { slug, ...aktif };
+    state.banding = { slug, ...aktif, riwayat };
     pilihModeOtomatis();
     renderPreview(); renderSave();
 }
@@ -737,11 +869,11 @@ function hitungBanding(items) {
 /** File yang isinya jauh lebih sedikit dari daftar aktif kemungkinan besar update sebagian. */
 function pilihModeOtomatis() {
     if (state.modeManual || isArsip()) return;
-    const r = hitungBanding(allItems()); if (!r) return;
+    const r = hitungBanding(itemsFile()); if (!r || !r.aktif) return;
     const update = r.porsi < 0.6;
     $(update ? 'modeUpdate' : 'modeAktif').checked = true;
     $('modeNote').textContent = update
-        ? `Dipilih otomatis: file ini hanya berisi ${fmt(allItems().length)} barang (${(r.porsi * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dari ${fmt(r.aktif)} kode di daftar aktif).`
+        ? `Dipilih otomatis: file ini hanya berisi ${fmt(itemsFile().length)} barang (${(r.porsi * 100).toLocaleString('id-ID', { maximumFractionDigits: 1 })}% dari ${fmt(r.aktif)} kode di daftar aktif).`
         : `Dipilih otomatis: file ini mencakup ${(Math.min(r.porsi, 1) * 100).toLocaleString('id-ID', { maximumFractionDigits: 0 })}% kode di daftar aktif.`;
 }
 
@@ -751,13 +883,16 @@ function buildJson() {
     // tanggal per barang hanya ditulis kalau ada yang berbeda dari tanggal daftar
     const def = $('tanggal').value;
     const perBaris = items.some(i => i.berlaku && i.berlaku !== def);
-    return '[\n' + items.map(({ kode, nama, harga, berlaku }) =>
-        JSON.stringify(perBaris ? { kode, nama, harga, berlaku: berlaku || def } : { kode, nama, harga })).join(',\n') + '\n]\n';
+    return '[\n' + items.map(({ kode, nama, harga, berlaku, status, pengganti, catatan }) => {
+        const o = perBaris ? { kode, nama, harga, berlaku: berlaku || def } : { kode, nama, harga };
+        if (status) { o.status = status; if (pengganti) o.pengganti = pengganti; if (catatan) o.catatan = catatan; }
+        return JSON.stringify(o);
+    }).join(',\n') + '\n]\n';
 }
 function validateBeforeSave() {
     if (!slugMerek()) { alert('Isi nama merek / supplier dulu.'); $('merek').focus(); return false; }
     if (!$('tanggal').value) { alert('Isi tanggal mulai berlaku.'); return false; }
-    if (!allItems().length) { alert('Belum ada barang yang terbaca.'); return false; }
+    if (!itemsFile().length) { alert('Belum ada barang yang terbaca.'); return false; }
     return true;
 }
 function download(name, text) {
@@ -877,6 +1012,7 @@ $('fileInput').addEventListener('change', async e => {
             for (const t of await readFile(f)) {
                 t.idx = state.tables.length; t.edits = {}; t.map = guessMapping(t.rows);
                 buildItems(t); t.include = t.items.length > 0;
+                siapkanKeterangan(t);
                 state.tables.push(t);
             }
         }
@@ -898,12 +1034,14 @@ for (const [id, k] of MAP_SEL) {
 $('includeTable').addEventListener('change', () => { state.tables[state.active].include = $('includeTable').checked; renderAll(); });
 $('filterPreview').addEventListener('input', renderPreview);
 $('onlySuspect').addEventListener('change', renderPreview);
+$('onlyStatus').addEventListener('change', renderPreview);
 ['merek', 'tanggal', 'replaceOld'].forEach(id => $(id).addEventListener('input', renderSave));
 $('replaceOld').addEventListener('change', renderSave);
 document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => {
     state.modeManual = true; $('modeNote').textContent = ''; renderPreview(); renderSave();
 }));
 $('replaceOld').addEventListener('change', renderPreview);
+$('bawaHilang').addEventListener('change', () => { renderPreview(); renderSave(); });
 let bandingTimer;
 $('merek').addEventListener('input', () => { clearTimeout(bandingTimer); bandingTimer = setTimeout(bandingkan, 400); });
 $('btnDownload').addEventListener('click', () => {
