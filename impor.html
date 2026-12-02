@@ -1221,6 +1221,12 @@ async function bukaKampanye(password, baruBoleh, idUlang = 'kPass2') {
     catch (e) { throw new Error(e.message === 'PASSWORD_SALAH' ? 'Password salah. Gunakan password pemilik yang sama seperti sebelumnya.' : e.message); }
 }
 
+/** Tampil setelah menghapus tanpa token: perubahan baru berlaku setelah file unduhan diupload. */
+const PESAN_UNGGAH_MANUAL = `<div class="mb-3 p-3 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 text-xs dark:bg-amber-500/10 dark:text-amber-200 dark:border-amber-500/30">
+    ⚠ Tanpa token GitHub, penghapusan belum tersimpan di situs. File <code>kampanye.enc.json</code> yang baru saja terunduh adalah data <b>tanpa</b> item yang dihapus:
+    upload file itu ke folder <code>data/</code> di GitHub (Add file → Upload files) untuk <b>menimpa</b> file lama. Jangan hapus file lama lebih dulu.
+    Atau isi token GitHub (kotak "Simpan ke GitHub" di bawah) lalu hapus lagi supaya penghapusan langsung tersimpan.</div>`;
+
 async function simpanKampanyeEnc(data, password, sha, lewatGithub) {
     const berkas = JSON.stringify(await enkripsi(data, password)) + '\n';
     if (lewatGithub) {
@@ -1293,7 +1299,9 @@ async function lihatKampanye() {
                 const k = data.kampanye[+b.dataset.hapus];
                 if (!confirm(`Hapus kampanye "${k.nama}"?${lewatGithub ? '' : ' (tanpa token: file baru akan diunduh untuk diupload manual)'}`)) return;
                 data.kampanye.splice(+b.dataset.hapus, 1);
-                try { await simpanKampanyeEnc(data, pw, state.kampanyeSha, lewatGithub); if (lewatGithub) state.kampanyeSha = (await gh(CFG.dataDir + KAMPANYE_FILE))?.sha; render(); }
+                try { await simpanKampanyeEnc(data, pw, state.kampanyeSha, lewatGithub); if (lewatGithub) state.kampanyeSha = (await gh(CFG.dataDir + KAMPANYE_FILE))?.sha; render();
+                if (!lewatGithub) box.insertAdjacentHTML('afterbegin', PESAN_UNGGAH_MANUAL);
+                }
                 catch (err) { alert('Gagal menyimpan: ' + err.message); }
             });
         };
@@ -1354,7 +1362,9 @@ async function lihatHargaBeli() {
                 const h = data.hargaBeli[+b.dataset.hapus];
                 if (!confirm(`Hapus harga beli ${h.merek} (${formatTanggal(h.tanggal, true)})?${lewatGithub ? '' : ' (tanpa token: file baru akan diunduh untuk diupload manual)'}`)) return;
                 data.hargaBeli.splice(+b.dataset.hapus, 1);
-                try { await simpanKampanyeEnc(data, pw, shaKini, lewatGithub); if (lewatGithub) shaKini = (await gh(CFG.dataDir + KAMPANYE_FILE))?.sha; render(); }
+                try { await simpanKampanyeEnc(data, pw, shaKini, lewatGithub); if (lewatGithub) shaKini = (await gh(CFG.dataDir + KAMPANYE_FILE))?.sha; render();
+                if (!lewatGithub) box.insertAdjacentHTML('afterbegin', PESAN_UNGGAH_MANUAL);
+                }
                 catch (err) { alert('Gagal menyimpan: ' + err.message); }
             });
         };
