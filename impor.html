@@ -1189,6 +1189,16 @@ async function gh(path, opts = {}) {
     return res.json();
 }
 
+/** Isi teks file dari metadata Contents API. File > 1 MB datang dengan content kosong → ambil lewat Git Blobs API. */
+async function isiGh(meta) {
+    if (meta.content && meta.encoding === 'base64') return b64decode(meta.content);
+    const res = await fetch(`https://api.github.com/repos/${CFG.owner}/${CFG.repo}/git/blobs/${meta.sha}`, {
+        headers: { Authorization: `Bearer ${$('ghToken').value.trim()}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
+    });
+    if (!res.ok) throw new Error(`GitHub ${res.status}: gagal mengambil file besar`);
+    return b64decode((await res.json()).content);
+}
+
 // ---------- kampanye pemilik (terenkripsi) ----------
 function merekNama() {
     const isian = clean($('merek').value).toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
@@ -1203,7 +1213,7 @@ function merekNama() {
 async function ambilKampanyeEnc() {
     if ($('ghToken').value.trim()) {
         const meta = await gh(CFG.dataDir + KAMPANYE_FILE);
-        return meta ? { berkas: JSON.parse(b64decode(meta.content)), sha: meta.sha } : null;
+        return meta ? { berkas: JSON.parse(await isiGh(meta)), sha: meta.sha } : null;
     }
     const res = await fetch(CFG.dataDir + KAMPANYE_FILE, { cache: 'no-store' });
     return res.ok ? { berkas: await res.json() } : null;
@@ -1386,7 +1396,7 @@ async function saveToGithub() {
     try {
         status.innerHTML = '<span class="text-blue-700">Mengecek data di GitHub…</span>';
         const listMeta = await gh(CFG.dataDir + 'files.json');
-        const current = listMeta ? JSON.parse(b64decode(listMeta.content)) : [];
+        const current = listMeta ? JSON.parse(await isiGh(listMeta)) : [];
         state.fileList = current;
         const existing = await gh(CFG.dataDir + name);
         if (existing && !confirm(`${name} sudah ada di GitHub. Timpa?`)) { status.textContent = 'Dibatalkan.'; return; }
@@ -1407,7 +1417,7 @@ async function saveToGithub() {
         }
         // daftar lama -> riwayat harga
         const rwMeta = await gh(CFG.dataDir + 'riwayat.json');
-        const rwCurrent = rwMeta ? JSON.parse(b64decode(rwMeta.content)) : [];
+        const rwCurrent = rwMeta ? JSON.parse(await isiGh(rwMeta)) : [];
         const rw = newRiwayat(current, rwCurrent);
         if (rw.berubah) {
             status.innerHTML = '<span class="text-blue-700">Memperbarui riwayat.json…</span>';
